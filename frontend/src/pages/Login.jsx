@@ -1,7 +1,7 @@
 import { useState } from "react";
 import "../App.css";
 
-function Login() {
+function Login({ onRegister }) {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [message, setMessage] = useState("");
@@ -111,9 +111,17 @@ function Login() {
                         )}
 
                         <div className="register-text">
-                            Don't have an account?
-                            <a href="#"> Register</a>
-                        </div>
+    Don't have an account?
+    <a
+        href="#"
+        onClick={(e) => {
+            e.preventDefault();
+            onRegister();
+        }}
+    >
+        {" "}Register
+    </a>
+</div>
 
                     </div>
 
