@@ -1,13 +1,45 @@
+const cors = require("cors");
+const userRoutes = require("./routes/userRoutes");
+const dns = require("dns");
+
+dns.setServers(["1.1.1.1"]);
+
 const express = require("express");
+const mongoose = require("mongoose");
+require("dotenv").config();
 
 const app = express();
 
 const PORT = 5000;
 
+app.use((req, res, next) => {
+res.header("Access-Control-Allow-Origin", "http://localhost:5173");    
+res.header("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
+    res.header("Access-Control-Allow-Headers", "Content-Type");
+
+    if (req.method === "OPTIONS") {
+        return res.sendStatus(204);
+    }
+
+    next();
+});
+
+app.use(express.json());
+app.use("/api/users", userRoutes);
+// Test route
 app.get("/", (req, res) => {
     res.send("Event Management Backend is running!");
 });
 
-app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
-});
+// Connect to MongoDB
+mongoose.connect(process.env.MONGO_URI)
+    .then(() => {
+        console.log("MongoDB connected successfully");
+
+        app.listen(PORT, () => {
+            console.log(`Server running on http://localhost:${PORT}`);
+        });
+    })
+    .catch((error) => {
+        console.error("MongoDB connection failed:", error.message);
+    });
