@@ -2,7 +2,7 @@ const cors = require("cors");
 const userRoutes = require("./routes/userRoutes");
 const eventRoutes = require("./routes/eventRoutes");
 const dns = require("dns");
-
+const bookingRoutes = require("./routes/bookingRoutes");
 dns.setServers(["1.1.1.1"]);
 
 const express = require("express");
@@ -30,6 +30,7 @@ app.use((req, res, next) => {
 app.use(express.json());
 app.use("/api/users", userRoutes);
 app.use("/api/events", eventRoutes);
+app.use("/api/bookings", bookingRoutes);
 // Test route
 app.get("/", (req, res) => {
     res.send("Event Management Backend is running!");

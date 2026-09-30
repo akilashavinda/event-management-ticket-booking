@@ -4,6 +4,7 @@ import Register from "./pages/Register";
 import CreateEvent from "./pages/CreateEvent";
 import Events from "./pages/Events";
 import EventDetails from "./pages/EventDetails";
+import MyBookings from "./pages/MyBookings";
 function App() {
  const [page, setPage] = useState("login");
 const [selectedEventId, setSelectedEventId] = useState(null);
@@ -14,6 +15,7 @@ const [selectedEventId, setSelectedEventId] = useState(null);
                     onRegister={() => setPage("register")}
                     onCreateEvent={() => setPage("create-event")}
                     onViewEvents={() => setPage("events")}
+                    onViewBookings={() => setPage("my-bookings")}
                 />
             )}
 
@@ -35,6 +37,14 @@ const [selectedEventId, setSelectedEventId] = useState(null);
 )}
            {page === "event-details" && (
     <EventDetails eventId={selectedEventId} />
+)}
+{page === "my-bookings" && (
+    <MyBookings
+        onViewEvent={(eventId) => {
+            setSelectedEventId(eventId);
+            setPage("event-details");
+        }}
+    />
 )}
         </>
     );
