@@ -1,5 +1,6 @@
 const cors = require("cors");
 const userRoutes = require("./routes/userRoutes");
+const eventRoutes = require("./routes/eventRoutes");
 const dns = require("dns");
 
 dns.setServers(["1.1.1.1"]);
@@ -26,13 +27,16 @@ res.header("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
 
 app.use(express.json());
 app.use("/api/users", userRoutes);
+app.use("/api/events", eventRoutes);
 // Test route
 app.get("/", (req, res) => {
     res.send("Event Management Backend is running!");
 });
 
 // Connect to MongoDB
-mongoose.connect(process.env.MONGO_URI)
+mongoose.connect(process.env.MONGO_URI, {
+    family: 4
+})
     .then(() => {
         console.log("MongoDB connected successfully");
 
@@ -41,5 +45,5 @@ mongoose.connect(process.env.MONGO_URI)
         });
     })
     .catch((error) => {
-        console.error("MongoDB connection failed:", error.message);
-    });
+    console.error("MongoDB connection failed:", error);
+});
