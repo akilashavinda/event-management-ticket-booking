@@ -1,6 +1,6 @@
 import { useState } from "react";
 import "../App.css";
-function Login({ onRegister, onCreateEvent }) {
+function Login({ onRegister, onCreateEvent, onViewEvents }) {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [message, setMessage] = useState("");
@@ -42,6 +42,8 @@ function Login({ onRegister, onCreateEvent }) {
             <div className="login-container">
 
                 <div className="login-left">
+                    <div className="login-background-image"></div>
+<div className="login-overlay"></div>
                     <div className="brand">
                         <div className="brand-icon">E</div>
                         <span>EventHub</span>
@@ -131,6 +133,17 @@ function Login({ onRegister, onCreateEvent }) {
         }}
     >
         Create an Event
+    </a>
+</div>
+<div className="register-text">
+    <a
+        href="#"
+        onClick={(e) => {
+            e.preventDefault();
+            onViewEvents();
+        }}
+    >
+        Explore Events
     </a>
 </div>
 
