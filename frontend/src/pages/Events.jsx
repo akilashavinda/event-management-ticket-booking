@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import "../App.css";
 
-function Events() {
+function Events({ onViewEvent }) {
     const [events, setEvents] = useState([]);
     const [message, setMessage] = useState("Loading events...");
 
@@ -28,6 +28,40 @@ function Events() {
 
         fetchEvents();
     }, []);
+    const handleDeleteEvent = async (eventId) => {
+    const confirmed = window.confirm(
+        "Are you sure you want to delete this event?"
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            `http://localhost:5000/api/events/${eventId}`,
+            {
+                method: "DELETE"
+            }
+        );
+
+        const data = await response.json();
+
+        if (response.ok) {
+            setEvents((currentEvents) =>
+                currentEvents.filter(
+                    (event) => event._id !== eventId
+                )
+            );
+        } else {
+            alert(data.message || "Failed to delete event");
+        }
+
+    } catch (error) {
+        console.error("Delete event error:", error);
+        alert("Unable to connect to the server");
+    }
+};
 
     return (
         <div className="events-page">
@@ -101,9 +135,24 @@ function Events() {
                                     </div>
                                 </div>
 
-                                <button className="view-event-button">
-                                    View Event →
-                                </button>
+<div className="event-card-actions">
+
+    <button
+        className="view-event-button"
+        onClick={() => onViewEvent(event._id)}
+    >
+        View Event →
+    </button>
+
+    <button
+        className="delete-event-button"
+        onClick={() => handleDeleteEvent(event._id)}
+    >
+        Delete
+    </button>
+
+</div>
+                               
 
                             </div>
 

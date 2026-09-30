@@ -3,10 +3,10 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import CreateEvent from "./pages/CreateEvent";
 import Events from "./pages/Events";
-
+import EventDetails from "./pages/EventDetails";
 function App() {
-    const [page, setPage] = useState("login");
-
+ const [page, setPage] = useState("login");
+const [selectedEventId, setSelectedEventId] = useState(null);
     return (
         <>
             {page === "login" && (
@@ -25,9 +25,17 @@ function App() {
                 <CreateEvent />
             )}
 
-            {page === "events" && (
-                <Events />
-            )}
+           {page === "events" && (
+    <Events
+        onViewEvent={(eventId) => {
+            setSelectedEventId(eventId);
+            setPage("event-details");
+        }}
+    />
+)}
+           {page === "event-details" && (
+    <EventDetails eventId={selectedEventId} />
+)}
         </>
     );
 }
