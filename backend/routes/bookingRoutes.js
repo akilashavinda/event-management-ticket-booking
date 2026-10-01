@@ -52,4 +52,40 @@ router.get("/user/:userId", async (req, res) => {
     }
 });
 
+// Cancel a booking
+router.delete("/:bookingId", async (req, res) => {
+    try {
+        const booking = await Booking.findById(
+            req.params.bookingId
+        );
+
+        if (!booking) {
+            return res.status(404).json({
+                message: "Booking not found"
+            });
+        }
+
+        if (booking.status === "cancelled") {
+            return res.status(400).json({
+                message: "Booking is already cancelled"
+            });
+        }
+
+        booking.status = "cancelled";
+
+        await booking.save();
+
+        res.status(200).json({
+            message: "Booking cancelled successfully",
+            booking
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: "Failed to cancel booking",
+            error: error.message
+        });
+    }
+});
+
 module.exports = router;
