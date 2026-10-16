@@ -57,17 +57,6 @@ function CreateEvent() {
     return (
         <div className="create-event-page">
 
-            <header className="event-header">
-                <div className="event-logo">
-                    <div className="event-logo-icon">E</div>
-                    <span>EventHub</span>
-                </div>
-
-                <div className="event-header-text">
-                    Organizer Panel
-                </div>
-            </header>
-
             <main className="create-event-container">
 
                 <div className="create-event-heading">

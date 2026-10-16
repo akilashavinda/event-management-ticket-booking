@@ -75,9 +75,9 @@ function MyBookings({ onViewEvent }) {
                     currentBookings.map((booking) =>
                         booking._id === bookingId
                             ? {
-                                ...booking,
-                                status: "cancelled"
-                            }
+                                  ...booking,
+                                  status: "cancelled"
+                              }
                             : booking
                     )
                 );
@@ -104,29 +104,6 @@ function MyBookings({ onViewEvent }) {
     return (
         <div className="my-bookings-page">
 
-            {/* Header */}
-
-            <header className="my-bookings-header">
-
-                <div className="event-logo">
-
-                    <div className="event-logo-icon">
-                        E
-                    </div>
-
-                    <span>
-                        EventHub
-                    </span>
-
-                </div>
-
-                <span className="my-bookings-label">
-                    MY BOOKINGS
-                </span>
-
-            </header>
-
-
             {/* Hero */}
 
             <section className="my-bookings-hero">
@@ -140,8 +117,8 @@ function MyBookings({ onViewEvent }) {
                 </h1>
 
                 <p>
-                    Keep track of the events you've reserved and get ready
-                    for your next experience.
+                    Keep track of the events you've reserved
+                    and get ready for your next experience.
                 </p>
 
             </section>

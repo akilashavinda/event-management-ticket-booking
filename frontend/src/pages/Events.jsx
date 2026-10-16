@@ -28,63 +28,74 @@ function Events({ onViewEvent }) {
 
         fetchEvents();
     }, []);
+
     const handleDeleteEvent = async (eventId) => {
-    const confirmed = window.confirm(
-        "Are you sure you want to delete this event?"
-    );
-
-    if (!confirmed) {
-        return;
-    }
-
-    try {
-        const response = await fetch(
-            `http://localhost:5000/api/events/${eventId}`,
-            {
-                method: "DELETE"
-            }
+        const confirmed = window.confirm(
+            "Are you sure you want to delete this event?"
         );
 
-        const data = await response.json();
-
-        if (response.ok) {
-            setEvents((currentEvents) =>
-                currentEvents.filter(
-                    (event) => event._id !== eventId
-                )
-            );
-        } else {
-            alert(data.message || "Failed to delete event");
+        if (!confirmed) {
+            return;
         }
 
-    } catch (error) {
-        console.error("Delete event error:", error);
-        alert("Unable to connect to the server");
-    }
-};
+        try {
+            const response = await fetch(
+                `http://localhost:5000/api/events/${eventId}`,
+                {
+                    method: "DELETE"
+                }
+            );
+
+            const data = await response.json();
+
+            if (response.ok) {
+                setEvents((currentEvents) =>
+                    currentEvents.filter(
+                        (event) => event._id !== eventId
+                    )
+                );
+            } else {
+                alert(
+                    data.message ||
+                    "Failed to delete event"
+                );
+            }
+        } catch (error) {
+            console.error(
+                "Delete event error:",
+                error
+            );
+
+            alert(
+                "Unable to connect to the server"
+            );
+        }
+    };
 
     return (
         <div className="events-page">
 
-            <header className="events-header">
-                <div className="event-logo">
-                    <div className="event-logo-icon">E</div>
-                    <span>EventHub</span>
-                </div>
-            </header>
+            {/* Events */}
 
             <main className="events-container">
 
                 <div className="events-heading">
-                    <span className="heading-label">DISCOVER</span>
 
-                    <h1>Upcoming Events</h1>
+                    <span className="heading-label">
+                        DISCOVER
+                    </span>
+
+                    <h1>
+                        Upcoming Events
+                    </h1>
 
                     <p>
                         Discover exciting events and find your next
                         unforgettable experience.
                     </p>
+
                 </div>
+
 
                 {message && (
                     <div className="events-message">
@@ -92,25 +103,39 @@ function Events({ onViewEvent }) {
                     </div>
                 )}
 
+
                 <div className="events-grid">
 
                     {events.map((event) => (
-                        <div className="event-card" key={event._id}>
+
+                        <div
+                            className="event-card"
+                            key={event._id}
+                        >
+
+                            {/* Event Image */}
 
                             <div className="event-card-image">
 
                                 {event.image ? (
+
                                     <img
                                         src={event.image}
                                         alt={event.title}
                                     />
+
                                 ) : (
+
                                     <div className="event-card-placeholder">
                                         <span>✦</span>
                                     </div>
+
                                 )}
 
                             </div>
+
+
+                            {/* Event Content */}
 
                             <div className="event-card-content">
 
@@ -118,45 +143,63 @@ function Events({ onViewEvent }) {
                                     {event.category}
                                 </span>
 
-                                <h2>{event.title}</h2>
+                                <h2>
+                                    {event.title}
+                                </h2>
 
                                 <p className="event-description">
                                     {event.description}
                                 </p>
 
+
                                 <div className="event-info">
+
                                     <div>
                                         📅{" "}
-                                        {new Date(event.date).toLocaleDateString()}
+                                        {new Date(
+                                            event.date
+                                        ).toLocaleDateString()}
                                     </div>
 
                                     <div>
                                         📍 {event.location}
                                     </div>
+
                                 </div>
 
-<div className="event-card-actions">
 
-    <button
-        className="view-event-button"
-        onClick={() => onViewEvent(event._id)}
-    >
-        View Event →
-    </button>
+                                {/* Actions */}
 
-    <button
-        className="delete-event-button"
-        onClick={() => handleDeleteEvent(event._id)}
-    >
-        Delete
-    </button>
+                                <div className="event-card-actions">
 
-</div>
-                               
+                                    <button
+                                        className="view-event-button"
+                                        onClick={() =>
+                                            onViewEvent(
+                                                event._id
+                                            )
+                                        }
+                                    >
+                                        View Event →
+                                    </button>
+
+                                    <button
+                                        className="delete-event-button"
+                                        onClick={() =>
+                                            handleDeleteEvent(
+                                                event._id
+                                            )
+                                        }
+                                    >
+                                        Delete
+                                    </button>
+
+                                </div>
 
                             </div>
 
                         </div>
+
                     ))}
 
                 </div>

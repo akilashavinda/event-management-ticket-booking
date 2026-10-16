@@ -1,219 +1,249 @@
 import { useState } from "react";
+import { ArrowRight, CalendarPlus, Compass, TicketCheck } from "lucide-react";
 import "../App.css";
 
 function Login({
-  onRegister,
-  onCreateEvent,
-  onViewEvents,
-  onViewBookings,
+    onRegister,
+    onLoginSuccess,
+    onCreateEvent,
+    onViewEvents,
+    onViewBookings,
 }) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [message, setMessage] = useState("");
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [message, setMessage] = useState("");
 
-  const handleLogin = async (e) => {
-    e.preventDefault();
+    const handleLogin = async (e) => {
+        e.preventDefault();
 
-    try {
-      const response = await fetch(
-        "http://localhost:5000/api/users/login",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            email: email,
-            password: password,
-          }),
+        try {
+            const response = await fetch(
+                "http://localhost:5000/api/users/login",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        email: email,
+                        password: password,
+                    }),
+                }
+            );
+
+            const data = await response.json();
+
+            console.log(data);
+
+            if (response.ok) {
+                // Save logged-in user
+                localStorage.setItem(
+                    "user",
+                    JSON.stringify(data.user)
+                );
+
+                console.log(
+                    "Logged-in user:",
+                    data.user
+                );
+
+                // Go to Home page
+                onLoginSuccess();
+            } else {
+                setMessage(
+                    data.message || "Login failed"
+                );
+            }
+        } catch (error) {
+            console.error("Login error:", error);
+
+            setMessage(
+                "Unable to connect to the server"
+            );
         }
-      );
+    };
 
-      const data = await response.json();
+    return (
+        <div className="login-page">
 
-      console.log(data);
+            <div className="login-container">
 
-      if (response.ok) {
-        // Save logged-in user
-        localStorage.setItem(
-          "user",
-          JSON.stringify(data.user)
-        );
+                {/* ================= LEFT SIDE ================= */}
 
-        setMessage("Login successful!");
+                <div className="login-left">
 
-        console.log(
-          "Logged-in user:",
-          data.user
-        );
-      } else {
-        setMessage(
-          data.message || "Login failed"
-        );
-      }
-    } catch (error) {
-      console.error("Login error:", error);
+                    <div className="login-background-image"></div>
 
-      setMessage(
-        "Unable to connect to the server"
-      );
-    }
-  };
+                    <div className="login-overlay"></div>
 
-  return (
-    <div className="login-page">
-      <div className="login-container">
+                    <div className="brand">
 
-        {/* Left Side */}
-        <div className="login-left">
-          <div className="login-background-image"></div>
-          <div className="login-overlay"></div>
+                        <div className="brand-icon">
+                            E
+                        </div>
 
-          <div className="brand">
-            <div className="brand-icon">
-              E
+                        <span>
+                            EventHub
+                        </span>
+
+                    </div>
+
+                    <div className="welcome-content">
+
+                        <h1>
+                            Discover.
+                            <br />
+                            Experience.
+                            <br />
+                            Remember.
+                        </h1>
+
+                        <p>
+                            Find amazing events, book your tickets,
+                            and create unforgettable experiences.
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                {/* ================= RIGHT SIDE ================= */}
+
+                <div className="login-right">
+
+                    <div className="login-card">
+
+                        <div className="login-eyebrow">YOUR NEXT GREAT NIGHT STARTS HERE</div>
+
+                        <h2>
+                            Welcome Back
+                        </h2>
+
+                        <p className="login-subtitle">
+                            Login to continue to your account
+                        </p>
+
+
+                        {/* ================= LOGIN FORM ================= */}
+
+                        <form onSubmit={handleLogin}>
+
+                            <div className="input-group">
+
+                                <label>
+                                    Email Address
+                                </label>
+
+                                <input
+                                    type="email"
+                                    value={email}
+                                    onChange={(e) =>
+                                        setEmail(e.target.value)
+                                    }
+                                    placeholder="Enter your email"
+                                    required
+                                />
+
+                            </div>
+
+
+                            <div className="input-group">
+
+                                <label>
+                                    Password
+                                </label>
+
+                                <input
+                                    type="password"
+                                    value={password}
+                                    onChange={(e) =>
+                                        setPassword(e.target.value)
+                                    }
+                                    placeholder="Enter your password"
+                                    required
+                                />
+
+                            </div>
+
+
+                            <div className="forgot-password">
+
+                                <a href="#">
+                                    Forgot password?
+                                </a>
+
+                            </div>
+
+
+                            <button
+                                type="submit"
+                                className="login-button"
+                            >
+                                Login
+                            </button>
+
+                        </form>
+
+
+                        {/* ================= LOGIN MESSAGE ================= */}
+
+                        {message && (
+                            <p className="login-message">
+                                {message}
+                            </p>
+                        )}
+
+
+                        {/* ================= REGISTER ================= */}
+
+                        <div className="register-text">
+
+                            Don't have an account?{" "}
+
+                            <a
+                                href="#"
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    onRegister();
+                                }}
+                            >
+                                Register
+                            </a>
+
+                        </div>
+
+
+                        {/* ================= CREATE EVENT ================= */}
+
+                        <div className="login-divider"><span>OR GET STARTED</span></div>
+
+                        <div className="login-shortcuts">
+                            <button type="button" className="login-shortcut" onClick={onCreateEvent}>
+                                <span className="login-shortcut-icon"><CalendarPlus size={18} /></span>
+                                <span className="login-shortcut-copy"><strong>Create an event</strong><small>Bring people together</small></span>
+                                <ArrowRight className="login-shortcut-arrow" size={16} />
+                            </button>
+                            <button type="button" className="login-shortcut" onClick={onViewEvents}>
+                                <span className="login-shortcut-icon"><Compass size={18} /></span>
+                                <span className="login-shortcut-copy"><strong>Explore events</strong><small>Find your next experience</small></span>
+                                <ArrowRight className="login-shortcut-arrow" size={16} />
+                            </button>
+                            <button type="button" className="login-shortcut" onClick={onViewBookings}>
+                                <span className="login-shortcut-icon"><TicketCheck size={18} /></span>
+                                <span className="login-shortcut-copy"><strong>My bookings</strong><small>Your plans, all in one place</small></span>
+                                <ArrowRight className="login-shortcut-arrow" size={16} />
+                            </button>
+                        </div>
+
+                    </div>
+
+                </div>
+
             </div>
 
-            <span>EventHub</span>
-          </div>
-
-          <div className="welcome-content">
-            <h1>
-              Discover.
-              <br />
-              Experience.
-              <br />
-              Remember.
-            </h1>
-
-            <p>
-              Find amazing events, book your tickets,
-              and create unforgettable experiences.
-            </p>
-          </div>
         </div>
-
-        {/* Right Side */}
-        <div className="login-right">
-          <div className="login-card">
-
-            <h2>Welcome Back</h2>
-
-            <p className="login-subtitle">
-              Login to continue to your account
-            </p>
-
-            {/* Login Form */}
-            <form onSubmit={handleLogin}>
-
-              <div className="input-group">
-                <label>Email Address</label>
-
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) =>
-                    setEmail(e.target.value)
-                  }
-                  placeholder="Enter your email"
-                  required
-                />
-              </div>
-
-              <div className="input-group">
-                <label>Password</label>
-
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) =>
-                    setPassword(e.target.value)
-                  }
-                  placeholder="Enter your password"
-                  required
-                />
-              </div>
-
-              <div className="forgot-password">
-                <a href="#">
-                  Forgot password?
-                </a>
-              </div>
-
-              <button
-                type="submit"
-                className="login-button"
-              >
-                Login
-              </button>
-            </form>
-
-            {/* Login Message */}
-            {message && (
-              <p className="login-message">
-                {message}
-              </p>
-            )}
-
-            {/* Register */}
-            <div className="register-text">
-              Don't have an account?{" "}
-              <a
-                href="#"
-                onClick={(e) => {
-                  e.preventDefault();
-                  onRegister();
-                }}
-              >
-                Register
-              </a>
-            </div>
-
-            {/* Create Event */}
-            <div className="register-text">
-              <a
-                href="#"
-                onClick={(e) => {
-                  e.preventDefault();
-                  onCreateEvent();
-                }}
-              >
-                Create an Event
-              </a>
-            </div>
-
-            {/* Explore Events */}
-            <div className="register-text">
-              <a
-                href="#"
-                onClick={(e) => {
-                  e.preventDefault();
-                  onViewEvents();
-                }}
-              >
-                Explore Events
-              </a>
-            </div>
-
-            {/* My Bookings */}
-            <div className="register-text">
-              <a
-                href="#"
-                onClick={(e) => {
-                  e.preventDefault();
-                  onViewBookings();
-                }}
-              >
-                My Bookings
-              </a>
-            </div>
-
-          </div>
-        </div>
-
-      </div>
-    </div>
-  );
+    );
 }
 
 export default Login;

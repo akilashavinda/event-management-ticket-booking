@@ -35,7 +35,6 @@ function EventDetails({ eventId }) {
         }
     }, [eventId]);
 
-    // Book tickets
     const handleBookTickets = async () => {
         const loggedInUser = JSON.parse(
             localStorage.getItem("user")
@@ -77,9 +76,9 @@ function EventDetails({ eventId }) {
                     data.message || "Failed to book tickets"
                 );
             }
-
         } catch (error) {
             console.error("Booking error:", error);
+
             setBookingMessage(
                 "Unable to connect to the server"
             );
@@ -89,24 +88,7 @@ function EventDetails({ eventId }) {
     if (message) {
         return (
             <div className="event-details-page">
-
-                <header className="event-details-header">
-
-                    <div className="event-logo">
-                        <div className="event-logo-icon">
-                            E
-                        </div>
-
-                        <span>EventHub</span>
-                    </div>
-
-                    <div className="event-details-header-label">
-                        EVENT DETAILS
-                    </div>
-
-                </header>
-
-                <div className="events-message">
+<div className="events-message">
                     {message}
                 </div>
 
@@ -116,41 +98,21 @@ function EventDetails({ eventId }) {
 
     return (
         <div className="event-details-page">
-
-            {/* Header */}
-
-            <header className="event-details-header">
-
-                <div className="event-logo">
-
-                    <div className="event-logo-icon">
-                        E
-                    </div>
-
-                    <span>EventHub</span>
-
-                </div>
-
-                <div className="event-details-header-label">
-                    EVENT DETAILS
-                </div>
-
-            </header>
-
-
-            {/* Hero */}
-
-            <section className="event-details-hero">
+<section className="event-details-hero">
 
                 {event.image ? (
+
                     <img
                         src={event.image}
                         alt={event.title}
                     />
+
                 ) : (
+
                     <div className="event-details-hero-placeholder">
                         <span>✦</span>
                     </div>
+
                 )}
 
                 <div className="event-details-hero-overlay"></div>
@@ -174,13 +136,9 @@ function EventDetails({ eventId }) {
             </section>
 
 
-            {/* Main Content */}
-
             <main className="event-details-container">
 
                 <div className="event-details-main">
-
-                    {/* About */}
 
                     <section className="event-details-section">
 
@@ -206,8 +164,6 @@ function EventDetails({ eventId }) {
                     </section>
 
 
-                    {/* Event Information */}
-
                     <section className="event-details-section">
 
                         <span className="details-label">
@@ -215,8 +171,6 @@ function EventDetails({ eventId }) {
                         </span>
 
                         <div className="event-detail-info-grid">
-
-                            {/* Date */}
 
                             <div className="event-detail-info-item">
 
@@ -248,8 +202,6 @@ function EventDetails({ eventId }) {
                             </div>
 
 
-                            {/* Location */}
-
                             <div className="event-detail-info-item">
 
                                 <span className="info-icon">
@@ -271,8 +223,6 @@ function EventDetails({ eventId }) {
                             </div>
 
 
-                            {/* Category */}
-
                             <div className="event-detail-info-item">
 
                                 <span className="info-icon">
@@ -293,8 +243,6 @@ function EventDetails({ eventId }) {
 
                             </div>
 
-
-                            {/* Organizer */}
 
                             <div className="event-detail-info-item">
 
@@ -324,8 +272,6 @@ function EventDetails({ eventId }) {
                 </div>
 
 
-                {/* Ticket Card */}
-
                 <aside className="event-ticket-card">
 
                     <span className="ticket-card-label">
@@ -341,11 +287,8 @@ function EventDetails({ eventId }) {
                         at this event.
                     </p>
 
-
                     <div className="ticket-card-divider"></div>
 
-
-                    {/* Event */}
 
                     <div className="ticket-card-row">
 
@@ -359,8 +302,6 @@ function EventDetails({ eventId }) {
 
                     </div>
 
-
-                    {/* Date */}
 
                     <div className="ticket-card-row">
 
@@ -384,8 +325,6 @@ function EventDetails({ eventId }) {
                     </div>
 
 
-                    {/* Location */}
-
                     <div className="ticket-card-row">
 
                         <span>
@@ -398,8 +337,6 @@ function EventDetails({ eventId }) {
 
                     </div>
 
-
-                    {/* Ticket Quantity */}
 
                     <div className="ticket-quantity-section">
 
@@ -444,8 +381,6 @@ function EventDetails({ eventId }) {
                     </div>
 
 
-                    {/* Book Tickets */}
-
                     <button
                         className="event-details-button"
                         onClick={handleBookTickets}
@@ -455,19 +390,18 @@ function EventDetails({ eventId }) {
                         <span>
                             →
                         </span>
+
                     </button>
 
 
-                    {/* Booking Message */}
-
                     {bookingMessage && (
+
                         <div className="booking-message">
                             {bookingMessage}
                         </div>
+
                     )}
 
-
-                    {/* Secure Booking */}
 
                     <div className="ticket-secure">
 
@@ -488,3 +422,4 @@ function EventDetails({ eventId }) {
 }
 
 export default EventDetails;
+
