@@ -5,6 +5,7 @@ import HomeFooter from "../components/HomeFooter";
 function Home({
     onViewEvents,
     onViewBookings,
+    onViewCategories,
     onCreateEvent,
     onViewEvent,
     onContact,
@@ -209,7 +210,7 @@ function Home({
 
                     <button
                         className="premium-text-button"
-                        onClick={() => onViewEvents()}
+                        onClick={() => onViewCategories()}
                     >
                         View all categories →
                     </button>
@@ -221,7 +222,7 @@ function Home({
 
                     <button
                         className="premium-category premium-category-large"
-                        onClick={() => onViewEvents()}
+                        onClick={() => onViewCategories()}
                     >
                         <div className="category-image category-music"></div>
 
@@ -252,7 +253,7 @@ function Home({
 
                     <button
                         className="premium-category"
-                        onClick={() => onViewEvents()}
+                        onClick={() => onViewCategories()}
                     >
                         <div className="category-image category-tech"></div>
 
@@ -283,7 +284,7 @@ function Home({
 
                     <button
                         className="premium-category"
-                        onClick={() => onViewEvents()}
+                        onClick={() => onViewCategories()}
                     >
                         <div className="category-image category-sports"></div>
 
@@ -314,7 +315,7 @@ function Home({
 
                     <button
                         className="premium-category"
-                        onClick={() => onViewEvents()}
+                        onClick={() => onViewCategories()}
                     >
                         <div className="category-image category-arts"></div>
 

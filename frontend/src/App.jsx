@@ -6,6 +6,10 @@ import Register from "./pages/Register";
 import Home from "./pages/Home";
 import CreateEvent from "./pages/CreateEvent";
 import Events from "./pages/Events";
+import Categories from "./pages/Categories";
+import CategoryDetail from "./pages/CategoryDetail";
+import OrganizerDashboard from "./pages/OrganizerDashboard";
+import Settings from "./pages/Settings";
 import EventDetails from "./pages/EventDetails";
 import MyBookings from "./pages/MyBookings";
 import Profile from "./pages/Profile";
@@ -13,13 +17,23 @@ import Contact from "./pages/Contact";
 import AppNavbar from "./components/AppNavbar";
 import ThemeToggle from "./components/ThemeToggle";
 
+function getStoredUser() {
+    try {
+        return JSON.parse(localStorage.getItem("user") || "null");
+    } catch {
+        return null;
+    }
+}
+
 function App() {
     const [page, setPage] = useState("landing");
     const [selectedEventId, setSelectedEventId] = useState(null);
-    const isAuthenticated = Boolean(localStorage.getItem("user"));
+    const [selectedCategoryName, setSelectedCategoryName] = useState(null);
+    const currentUser = getStoredUser();
+    const isAuthenticated = Boolean(currentUser);
 
-    const navigate = (nextPage, { eventId = null, replace = false } = {}) => {
-        const historyState = { eventhubPage: nextPage, eventId };
+    const navigate = (nextPage, { eventId = null, categoryName = null, replace = false } = {}) => {
+        const historyState = { eventhubPage: nextPage, eventId, categoryName };
         const url = `${window.location.pathname}${window.location.search}`;
 
         if (replace) {
@@ -29,6 +43,7 @@ function App() {
         }
 
         setSelectedEventId(eventId);
+        setSelectedCategoryName(categoryName);
         setPage(nextPage);
     };
 
@@ -44,6 +59,7 @@ function App() {
         const handlePopState = (event) => {
             setPage(event.state?.eventhubPage || "landing");
             setSelectedEventId(event.state?.eventId || null);
+            setSelectedCategoryName(event.state?.categoryName || null);
         };
 
         window.addEventListener("popstate", handlePopState);
@@ -92,10 +108,8 @@ function App() {
             {/* PROFILE */}
             {page === "profile" && (
                 <Profile
-                    onLogout={handleLogout}
-                    onViewEvents={() => navigate("events")}
-                    onViewBookings={() => navigate("my-bookings")}
-                    onCreateEvent={() => navigate("create-event")}
+                    user={currentUser || {}}
+                    onNavigate={(nextPage) => navigate(nextPage)}
                 />
             )}
 
@@ -120,6 +134,7 @@ function App() {
             {page === "home" && (
                 <Home
                     onViewEvents={() => navigate("events")}
+                    onViewCategories={() => navigate("categories")}
                     onViewBookings={() => navigate("my-bookings")}
                     onContact={() => navigate("contact")}
                     onCreateEvent={() => navigate("create-event")}
@@ -134,12 +149,42 @@ function App() {
                 <CreateEvent />
             )}
 
+            {page === "organizer-dashboard" && (
+                <OrganizerDashboard
+                    onCreateEvent={() => navigate("create-event")}
+                    onViewEvent={(eventId) => navigate("event-details", { eventId })}
+                />
+            )}
+
+            {page === "settings" && (
+                <Settings
+                    user={currentUser || {}}
+                    onNavigate={(nextPage) => navigate(nextPage)}
+                    onLogout={handleLogout}
+                />
+            )}
+
             {/* EVENTS */}
             {page === "events" && (
                 <Events
                     onViewEvent={(eventId) => {
                         navigate("event-details", { eventId });
                     }}
+                />
+            )}
+
+            {/* EVENT CATEGORIES */}
+            {page === "categories" && (
+                <Categories
+                    onSelectCategory={(categoryName) => navigate("category-detail", { categoryName })}
+                />
+            )}
+
+            {page === "category-detail" && (
+                <CategoryDetail
+                    categoryName={selectedCategoryName}
+                    onBack={() => navigate("categories")}
+                    onViewEvent={(eventId) => navigate("event-details", { eventId })}
                 />
             )}
 

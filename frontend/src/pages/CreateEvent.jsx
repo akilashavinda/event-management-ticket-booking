@@ -13,6 +13,18 @@ function CreateEvent() {
     const handleCreateEvent = async (e) => {
         e.preventDefault();
 
+        let user = null;
+        try {
+            user = JSON.parse(localStorage.getItem("user") || "null");
+        } catch {
+            user = null;
+        }
+        const organizerId = user?.id || user?._id;
+        if (!organizerId) {
+            setMessage("Please log in before creating an event.");
+            return;
+        }
+
         try {
             const response = await fetch(
                 "http://localhost:5000/api/events",
@@ -28,7 +40,7 @@ function CreateEvent() {
                         location,
                         category,
                         image,
-                        organizer: "6abaaa2036d8cbd2630efb75"
+                        organizer: organizerId
                     })
                 }
             );

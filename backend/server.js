@@ -27,7 +27,7 @@ app.use((req, res, next) => {
 
 
 
-app.use(express.json());
+app.use(express.json({ limit: "3mb" }));
 app.use("/api/users", userRoutes);
 app.use("/api/events", eventRoutes);
 app.use("/api/bookings", bookingRoutes);
