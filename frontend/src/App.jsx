@@ -14,8 +14,10 @@ import EventDetails from "./pages/EventDetails";
 import MyBookings from "./pages/MyBookings";
 import Profile from "./pages/Profile";
 import Contact from "./pages/Contact";
+import { ForgotPassword, ResetPassword } from "./pages/PasswordRecovery";
 import AppNavbar from "./components/AppNavbar";
 import ThemeToggle from "./components/ThemeToggle";
+import { apiFetch } from "./api";
 
 function getStoredUser() {
     try {
@@ -25,8 +27,15 @@ function getStoredUser() {
     }
 }
 
+function getInitialPage() {
+    const query = new URLSearchParams(window.location.search);
+    return query.get("page") === "reset-password" && query.get("token")
+        ? "reset-password"
+        : "landing";
+}
+
 function App() {
-    const [page, setPage] = useState("landing");
+    const [page, setPage] = useState(getInitialPage);
     const [selectedEventId, setSelectedEventId] = useState(null);
     const [selectedCategoryName, setSelectedCategoryName] = useState(null);
     const currentUser = getStoredUser();
@@ -34,7 +43,12 @@ function App() {
 
     const navigate = (nextPage, { eventId = null, categoryName = null, replace = false } = {}) => {
         const historyState = { eventhubPage: nextPage, eventId, categoryName };
-        const url = `${window.location.pathname}${window.location.search}`;
+        const nextUrl = new URL(window.location.href);
+        if (nextUrl.searchParams.get("page") === "reset-password" && nextPage !== "reset-password") {
+            nextUrl.searchParams.delete("page");
+            nextUrl.searchParams.delete("token");
+        }
+        const url = `${nextUrl.pathname}${nextUrl.search}`;
 
         if (replace) {
             window.history.replaceState(historyState, "", url);
@@ -50,7 +64,7 @@ function App() {
     useEffect(() => {
         if (!window.history.state?.eventhubPage) {
             window.history.replaceState(
-                { eventhubPage: "landing", eventId: null },
+                { eventhubPage: page, eventId: null, categoryName: null },
                 "",
                 `${window.location.pathname}${window.location.search}`
             );
@@ -68,7 +82,11 @@ function App() {
 
     // Logout
     const handleLogout = () => {
+        if (localStorage.getItem("authToken")) {
+            apiFetch("/api/users/logout", { method: "POST" }).catch(() => {});
+        }
         localStorage.removeItem("user");
+        localStorage.removeItem("authToken");
         navigate("landing", { replace: true });
     };
 
@@ -76,10 +94,11 @@ function App() {
         <>
             {/* THEME TOGGLE (visible on every page) */}
             <ThemeToggle />
-            {page !== "login" && page !== "register" && (
+            {!(["login", "register", "forgot-password", "reset-password"].includes(page)) && (
                 <AppNavbar
                     page={page}
                     isAuthenticated={isAuthenticated}
+                    isOrganizer={["organizer", "admin"].includes(String(currentUser?.role || "").toLowerCase())}
                     onNavigate={(nextPage) => navigate(nextPage)}
                     onLogout={handleLogout}
                 />
@@ -98,11 +117,17 @@ function App() {
             {page === "login" && (
                 <Login
                     onRegister={() => navigate("register")}
-                    onLoginSuccess={() => navigate("home", { replace: true })}
-                    onCreateEvent={() => navigate("create-event")}
-                    onViewEvents={() => navigate("events")}
-                    onViewBookings={() => navigate("my-bookings")}
+                    onForgotPassword={() => navigate("forgot-password")}
+                    onLoginSuccess={(destination = "home") => navigate(destination, { replace: true })}
                 />
+            )}
+
+            {page === "forgot-password" && (
+                <ForgotPassword onBack={() => navigate("login")} />
+            )}
+
+            {page === "reset-password" && (
+                <ResetPassword onBack={() => navigate("login")} />
             )}
 
             {/* PROFILE */}

@@ -1,3 +1,4 @@
+import { apiFetch } from "../api";
 import { useEffect, useState } from "react";
 import {
     ArrowRight,
@@ -31,7 +32,7 @@ function Categories({ onSelectCategory }) {
     useEffect(() => {
         const fetchEvents = async () => {
             try {
-                const response = await fetch("http://localhost:5000/api/events");
+                const response = await apiFetch("/api/events");
                 const data = await response.json();
                 if (!response.ok) throw new Error(data.message || "Unable to load events");
                 setEvents(Array.isArray(data) ? data : []);

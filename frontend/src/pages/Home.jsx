@@ -1,3 +1,4 @@
+import { apiFetch } from "../api";
 import { useEffect, useState } from "react";
 import "../App.css";
 import HomeHero from "../components/HomeHero";
@@ -17,8 +18,8 @@ function Home({
     useEffect(() => {
         const fetchEvents = async () => {
             try {
-                const response = await fetch(
-                    "http://localhost:5000/api/events"
+                const response = await apiFetch(
+                    "/api/events"
                 );
 
                 const data = await response.json();

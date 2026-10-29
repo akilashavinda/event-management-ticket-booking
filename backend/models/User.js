@@ -12,12 +12,31 @@ const userSchema = new mongoose.Schema(
             type: String,
             required: true,
             unique: true,
-            trim: true
+            trim: true,
+            lowercase: true,
+            maxlength: 254
         },
 
         password: {
             type: String,
-            required: true
+            required: true,
+            select: false
+        },
+
+        sessionVersion: {
+            type: Number,
+            default: 0,
+            select: false
+        },
+
+        passwordResetTokenHash: {
+            type: String,
+            select: false
+        },
+
+        passwordResetExpiresAt: {
+            type: Date,
+            select: false
         },
 
         role: {

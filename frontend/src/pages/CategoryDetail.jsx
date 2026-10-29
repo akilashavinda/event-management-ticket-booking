@@ -1,3 +1,4 @@
+import { apiFetch } from "../api";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, CalendarDays, MapPin, Sparkles } from "lucide-react";
 import { categories } from "./Categories";
@@ -13,7 +14,7 @@ function CategoryDetail({ categoryName, onBack, onViewEvent }) {
         let active = true;
         const fetchEvents = async () => {
             try {
-                const response = await fetch("http://localhost:5000/api/events");
+                const response = await apiFetch("/api/events");
                 const data = await response.json();
                 if (!response.ok) throw new Error(data.message || "Unable to load events");
                 if (active) setEvents(Array.isArray(data) ? data : []);

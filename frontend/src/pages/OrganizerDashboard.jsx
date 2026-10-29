@@ -1,3 +1,4 @@
+import { apiFetch } from "../api";
 import { useEffect, useMemo, useState } from "react";
 import {
     ArrowRight,
@@ -35,7 +36,7 @@ function OrganizerDashboard({ onCreateEvent, onViewEvent }) {
             }
 
             try {
-                const response = await fetch(`http://localhost:5000/api/events/organizer/${encodeURIComponent(userId)}`);
+                const response = await apiFetch(`/api/events/organizer/${encodeURIComponent(userId)}`);
                 const data = await response.json();
                 if (!response.ok) throw new Error(data.message || "Could not load your events.");
                 if (active) setEvents(Array.isArray(data) ? data : []);

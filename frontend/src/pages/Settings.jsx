@@ -1,3 +1,4 @@
+import { apiFetch } from "../api";
 import { useEffect, useMemo, useState } from "react";
 import {
     Bell, CalendarDays, Check, ChevronRight, CircleHelp, Eye, EyeOff,
@@ -33,6 +34,7 @@ function Settings({ user = {}, onNavigate = () => {}, onLogout = () => {} }) {
     const [accent, setAccent] = useState(() => localStorage.getItem("eventhubAccent") || "violet");
     const [notice, setNotice] = useState({ text: "", error: false });
     const [saving, setSaving] = useState(false);
+    const [upgrading, setUpgrading] = useState(false);
     const [passwords, setPasswords] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
     const [passwordVisible, setPasswordVisible] = useState({});
     const [deletePassword, setDeletePassword] = useState("");
@@ -57,7 +59,7 @@ function Settings({ user = {}, onNavigate = () => {}, onLogout = () => {} }) {
         setSaving(true);
         showNotice("");
         try {
-            const response = await fetch(`http://localhost:5000/api/users/${encodeURIComponent(userId)}/settings`, {
+            const response = await apiFetch("/api/users/me/settings", {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(payload),
@@ -71,6 +73,21 @@ function Settings({ user = {}, onNavigate = () => {}, onLogout = () => {} }) {
             showNotice(error.message || "Unable to connect to the server.", true);
         } finally {
             setSaving(false);
+        }
+    };
+
+    const becomeOrganizer = async () => {
+        setUpgrading(true);
+        showNotice("");
+        try {
+            const response = await apiFetch("/api/users/me/become-organizer", { method: "POST" });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || "Unable to enable organizer tools.");
+            localStorage.setItem("user", JSON.stringify({ ...user, ...data.user }));
+            window.location.reload();
+        } catch (error) {
+            showNotice(error.message || "Unable to connect to the server.", true);
+            setUpgrading(false);
         }
     };
 
@@ -101,13 +118,14 @@ function Settings({ user = {}, onNavigate = () => {}, onLogout = () => {} }) {
         setSaving(true);
         showNotice("");
         try {
-            const response = await fetch(`http://localhost:5000/api/users/${encodeURIComponent(userId)}/change-password`, {
+            const response = await apiFetch("/api/users/me/change-password", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ currentPassword: passwords.currentPassword, newPassword: passwords.newPassword }),
             });
             const data = await response.json();
             if (!response.ok) throw new Error(data.message || "Unable to update password.");
+            if (data.token) localStorage.setItem("authToken", data.token);
             setPasswords({ currentPassword: "", newPassword: "", confirmPassword: "" });
             showNotice("Password updated successfully.");
         } catch (error) {
@@ -123,7 +141,7 @@ function Settings({ user = {}, onNavigate = () => {}, onLogout = () => {} }) {
         setDeleting(true);
         showNotice("");
         try {
-            const response = await fetch(`http://localhost:5000/api/users/${encodeURIComponent(userId)}`, {
+            const response = await apiFetch("/api/users/me", {
                 method: "DELETE",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ password: deletePassword }),
@@ -152,6 +170,7 @@ function Settings({ user = {}, onNavigate = () => {}, onLogout = () => {} }) {
                 <div><span className="settings-section-kicker">YOUR ACCOUNT</span><h2>Profile</h2><p>Update your photo and personal details.</p></div>
                 <span className="settings-role-pill">{isOrganizer ? "Organizer" : "Member"}</span>
             </div>
+            {!isOrganizer && <button type="button" className="settings-primary-button settings-upgrade-button" onClick={becomeOrganizer} disabled={upgrading}>{upgrading ? "Setting up…" : "Become an organizer"}</button>}
             <form className="settings-form" onSubmit={(event) => { event.preventDefault(); saveSettings({ ...profile }); }}>
                 <label>Full name<input required maxLength="100" value={profile.name} onChange={(event) => setProfile({ ...profile, name: event.target.value })} placeholder="Your full name" /></label>
                 <label>Email address<input required type="email" value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} placeholder="you@example.com" /></label>

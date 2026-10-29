@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { CalendarPlus, ChevronDown, Compass, Shapes, LogIn, LogOut, Menu, MessageCircle, Settings, TicketCheck, UserRound, X } from "lucide-react";
+import { CalendarPlus, ChevronDown, Compass, Shapes, Home, LogIn, LogOut, Menu, MessageCircle, Settings, TicketCheck, UserRound, X } from "lucide-react";
 import "../App.css";
 
-function AppNavbar({ page, isAuthenticated, onNavigate, onLogout }) {
+function AppNavbar({ page, isAuthenticated, isOrganizer, onNavigate, onLogout }) {
     const [menuOpen, setMenuOpen] = useState(false);
     const [moreOpen, setMoreOpen] = useState(false);
     const navbarRef = useRef(null);
@@ -24,6 +24,7 @@ function AppNavbar({ page, isAuthenticated, onNavigate, onLogout }) {
 
     const links = isAuthenticated
         ? [
+            { label: "Home", icon: Home, page: "home" },
             { label: "Discover", icon: Compass, page: "events" },
             { label: "Categories", icon: Shapes, page: "categories" },
             { label: "Contact", icon: MessageCircle, page: "contact" },
@@ -34,7 +35,7 @@ function AppNavbar({ page, isAuthenticated, onNavigate, onLogout }) {
             { label: "Contact", icon: MessageCircle, page: "contact" },
         ];
 
-    const activePage = page === "category-detail" ? "categories" : page === "event-details" || page === "home" ? "events" : page;
+    const activePage = page === "category-detail" ? "categories" : page === "event-details" ? "events" : page;
     const morePageIsActive = ["organizer-dashboard", "create-event", "my-bookings"].includes(page);
     const showLogout = isAuthenticated && page !== "landing";
     const goTo = (nextPage) => {
@@ -76,16 +77,18 @@ function AppNavbar({ page, isAuthenticated, onNavigate, onLogout }) {
                             <span className="site-more-panel-kicker">MORE FROM EVENTHUB</span>
                             <strong>More options</strong>
                             <div className="site-more-options">
-                                {isAuthenticated && (
+                                {isAuthenticated && isOrganizer && (
                                     <button type="button" onClick={() => goTo("organizer-dashboard")}>
                                         <span className="site-more-option-icon"><UserRound size={16} /></span>
                                         <span>Organizer dashboard<small>Track your events and bookings</small></span>
                                     </button>
                                 )}
-                                <button type="button" onClick={() => goTo("create-event")}>
-                                    <span className="site-more-option-icon"><CalendarPlus size={16} /></span>
-                                    <span>Create event<small>Host your own experience</small></span>
-                                </button>
+                                {isAuthenticated && isOrganizer && (
+                                    <button type="button" onClick={() => goTo("create-event")}>
+                                        <span className="site-more-option-icon"><CalendarPlus size={16} /></span>
+                                        <span>Create event<small>Host your own experience</small></span>
+                                    </button>
+                                )}
                                 <button type="button" onClick={() => goTo(isAuthenticated ? "my-bookings" : "login")}>
                                     <span className="site-more-option-icon"><TicketCheck size={16} /></span>
                                     <span>My bookings<small>{isAuthenticated ? "View your reservations" : "Log in to view reservations"}</small></span>

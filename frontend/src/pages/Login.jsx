@@ -1,3 +1,4 @@
+import { apiFetch } from "../api";
 import { useState } from "react";
 import { ArrowRight, CalendarPlus, Compass, TicketCheck } from "lucide-react";
 import "../App.css";
@@ -5,20 +6,19 @@ import "../App.css";
 function Login({
     onRegister,
     onLoginSuccess,
-    onCreateEvent,
-    onViewEvents,
-    onViewBookings,
+    onForgotPassword,
 }) {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [message, setMessage] = useState("");
+    const [continueTo, setContinueTo] = useState("");
 
     const handleLogin = async (e) => {
         e.preventDefault();
 
         try {
-            const response = await fetch(
-                "http://localhost:5000/api/users/login",
+            const response = await apiFetch(
+                "/api/users/login",
                 {
                     method: "POST",
                     headers: {
@@ -36,6 +36,7 @@ function Login({
             console.log(data);
 
             if (response.ok) {
+                localStorage.setItem("authToken", data.token);
                 // Save logged-in user
                 localStorage.setItem(
                     "user",
@@ -48,7 +49,7 @@ function Login({
                 );
 
                 // Go to Home page
-                onLoginSuccess();
+                onLoginSuccess(continueTo || "home");
             } else {
                 setMessage(
                     data.message || "Login failed"
@@ -169,7 +170,7 @@ function Login({
 
                             <div className="forgot-password">
 
-                                <a href="#">
+                                <a href="#forgot-password" onClick={(e) => { e.preventDefault(); onForgotPassword(); }}>
                                     Forgot password?
                                 </a>
 
@@ -219,17 +220,17 @@ function Login({
                         <div className="login-divider"><span>OR GET STARTED</span></div>
 
                         <div className="login-shortcuts">
-                            <button type="button" className="login-shortcut" onClick={onCreateEvent}>
+                            <button type="button" className="login-shortcut" onClick={() => { setContinueTo("create-event"); setMessage("Log in above to continue to Create an event."); }}>
                                 <span className="login-shortcut-icon"><CalendarPlus size={18} /></span>
                                 <span className="login-shortcut-copy"><strong>Create an event</strong><small>Bring people together</small></span>
                                 <ArrowRight className="login-shortcut-arrow" size={16} />
                             </button>
-                            <button type="button" className="login-shortcut" onClick={onViewEvents}>
+                            <button type="button" className="login-shortcut" onClick={() => { setContinueTo("events"); setMessage("Log in above to continue to Explore events."); }}>
                                 <span className="login-shortcut-icon"><Compass size={18} /></span>
                                 <span className="login-shortcut-copy"><strong>Explore events</strong><small>Find your next experience</small></span>
                                 <ArrowRight className="login-shortcut-arrow" size={16} />
                             </button>
-                            <button type="button" className="login-shortcut" onClick={onViewBookings}>
+                            <button type="button" className="login-shortcut" onClick={() => { setContinueTo("my-bookings"); setMessage("Log in above to continue to My bookings."); }}>
                                 <span className="login-shortcut-icon"><TicketCheck size={18} /></span>
                                 <span className="login-shortcut-copy"><strong>My bookings</strong><small>Your plans, all in one place</small></span>
                                 <ArrowRight className="login-shortcut-arrow" size={16} />

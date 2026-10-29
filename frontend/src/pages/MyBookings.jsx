@@ -1,3 +1,4 @@
+import { apiFetch } from "../api";
 import { useEffect, useState } from "react";
 import "../App.css";
 
@@ -21,8 +22,8 @@ function MyBookings({ onViewEvent }) {
 
         const fetchBookings = async () => {
             try {
-                const response = await fetch(
-                    `http://localhost:5000/api/bookings/user/${userId}`
+                const response = await apiFetch(
+                    `/api/bookings/user/${userId}`
                 );
 
                 const data = await response.json();
@@ -61,8 +62,8 @@ function MyBookings({ onViewEvent }) {
         setCancellingId(bookingId);
 
         try {
-            const response = await fetch(
-                `http://localhost:5000/api/bookings/${bookingId}`,
+            const response = await apiFetch(
+                `/api/bookings/${bookingId}`,
                 {
                     method: "DELETE"
                 }
@@ -72,14 +73,7 @@ function MyBookings({ onViewEvent }) {
 
             if (response.ok) {
                 setBookings((currentBookings) =>
-                    currentBookings.map((booking) =>
-                        booking._id === bookingId
-                            ? {
-                                  ...booking,
-                                  status: "cancelled"
-                              }
-                            : booking
-                    )
+                    currentBookings.filter((booking) => booking._id !== bookingId)
                 );
             } else {
                 alert(
@@ -240,19 +234,25 @@ function MyBookings({ onViewEvent }) {
 
                                     </div>
 
+                                    {booking.seats?.length > 0 && <div className="booking-seat-list"><small>YOUR SEATS</small><strong>{booking.seats.join(" · ")}</strong></div>}
 
                                     <div className="booking-card-footer">
 
                                         <div>
 
                                             <small>
-                                                TICKETS
+                                                {booking.ticketType || "Standard"} TICKETS
                                             </small>
 
                                             <strong>
                                                 {booking.quantity}
                                             </strong>
 
+                                        </div>
+
+                                        <div>
+                                            <small>PRICE PAID</small>
+                                            <strong>{Number(booking.unitPrice || 0) === 0 ? "Free" : `LKR ${(Number(booking.unitPrice) * Number(booking.quantity)).toLocaleString("en-LK")}`}</strong>
                                         </div>
 
 

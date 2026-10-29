@@ -1,3 +1,4 @@
+import { apiFetch } from "../api";
 import { useEffect, useMemo, useState } from "react";
 import {
   Mail, ShieldCheck, Fingerprint, CalendarDays, Copy, Check,
@@ -39,14 +40,16 @@ export default function Profile({
 
     const loadActivity = async () => {
       const [bookingsResult, eventsResult] = await Promise.allSettled([
-        fetch(`http://localhost:5000/api/bookings/user/${encodeURIComponent(id)}`).then(async (response) => {
+        apiFetch(`/api/bookings/user/${encodeURIComponent(id)}`).then(async (response) => {
           if (!response.ok) throw new Error("Unable to load bookings");
           return response.json();
         }),
-        fetch(`http://localhost:5000/api/events/organizer/${encodeURIComponent(id)}`).then(async (response) => {
-          if (!response.ok) throw new Error("Unable to load hosted events");
-          return response.json();
-        }),
+        isOrganizer
+          ? apiFetch(`/api/events/organizer/${encodeURIComponent(id)}`).then(async (response) => {
+              if (!response.ok) throw new Error("Unable to load hosted events");
+              return response.json();
+            })
+          : Promise.resolve([]),
       ]);
 
       if (!active) return;
@@ -66,7 +69,7 @@ export default function Profile({
 
     loadActivity();
     return () => { active = false; };
-  }, [id]);
+  }, [id, isOrganizer]);
 
   const displayStats = { ...activity, ...stats };
 
