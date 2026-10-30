@@ -1,4 +1,5 @@
 import { apiFetch } from "../api";
+import EventImage from "../components/EventImage";
 import { useEffect, useRef, useState } from "react";
 import { Armchair, Check, RefreshCw, X } from "lucide-react";
 import "../App.css";
@@ -131,7 +132,8 @@ function EventDetails({ eventId }) {
             setBookingMessage("That ticket tier no longer has enough tickets. Choose another tier or quantity.");
             return;
         }
-        if (selectedSeats.length !== quantity) {
+        const needsSeats = event.eventType !== "Online";
+        if (needsSeats && selectedSeats.length !== quantity) {
             setBookingMessage(`Select exactly ${quantity} seat${quantity === 1 ? "" : "s"} to continue.`);
             return;
         }
@@ -153,7 +155,7 @@ function EventDetails({ eventId }) {
                         event: event._id,
                         quantity,
                         ticketType: selectedTicketType,
-                        seats: selectedSeats,
+                        seats: needsSeats ? selectedSeats : [],
                         idempotencyKey: idempotencyKey.current
                     })
                 }
@@ -207,20 +209,7 @@ function EventDetails({ eventId }) {
         <div className="event-details-page">
 <section className="event-details-hero">
 
-                {event.image ? (
-
-                    <img
-                        src={event.image}
-                        alt={event.title}
-                    />
-
-                ) : (
-
-                    <div className="event-details-hero-placeholder">
-                        <span>✦</span>
-                    </div>
-
-                )}
+                <EventImage src={event.image} alt={event.title} category={event.category} />
 
                 <div className="event-details-hero-overlay"></div>
 
@@ -517,10 +506,10 @@ function EventDetails({ eventId }) {
 
                     <button
                         className="event-details-button"
-                        onClick={openSeatPicker}
+                        onClick={event.eventType === "Online" ? handleBookTickets : openSeatPicker}
                         disabled={availableTickets < 1 || selectedAvailability < 1 || bookingInProgress}
                     >
-                        {availableTickets < 1 ? "Sold out" : selectedAvailability < 1 ? "Tier sold out" : "Choose seats"}
+                        {availableTickets < 1 ? "Sold out" : selectedAvailability < 1 ? "Tier sold out" : event.eventType === "Online" ? "Book online ticket" : "Choose seats"}
 
                         <span>
                             →

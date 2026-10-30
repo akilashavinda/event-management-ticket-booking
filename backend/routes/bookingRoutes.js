@@ -1,4 +1,5 @@
 const express = require("express");
+const crypto = require("crypto");
 const mongoose = require("mongoose");
 const Booking = require("../models/Booking");
 const Event = require("../models/Event");
@@ -34,7 +35,7 @@ router.post("/", async (req, res) => {
         if (!mongoose.Types.ObjectId.isValid(eventId)) return res.status(400).json({ message: "Choose a valid event" });
         if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) return res.status(400).json({ message: "Ticket quantity must be between 1 and 10" });
         if (!validTicketTypes.includes(ticketType)) return res.status(400).json({ message: "Choose a valid ticket type" });
-        if (!Array.isArray(seats) || seats.length !== quantity || new Set(seats).size !== seats.length) return res.status(400).json({ message: "Select one different seat for each ticket" });
+        if (!Array.isArray(seats)) return res.status(400).json({ message: "Select tickets to continue" });
         if (!uuidPattern.test(idempotencyKey)) return res.status(400).json({ message: "Refresh this event and try your booking again" });
         const previousBooking = await Booking.findOne({ idempotencyKey });
         if (previousBooking) {
@@ -48,13 +49,17 @@ router.post("/", async (req, res) => {
         if (!event) return res.status(404).json({ message: "Event not found" });
         if (new Date(event.date) <= new Date()) return res.status(400).json({ message: "This event has already taken place" });
         if (String(event.organizer) === String(req.user._id)) return res.status(400).json({ message: "Organizers cannot book their own event" });
+        const needsSeats = event.eventType !== "Online";
+        if ((needsSeats && (seats.length !== quantity || new Set(seats).size !== seats.length)) || (!needsSeats && seats.length !== 0)) return res.status(400).json({ message: needsSeats ? "Select one different seat for each ticket" : "Online tickets do not require a seat selection" });
         const selectedTier = event.ticketTypes?.find((tier) => tier.name === ticketType);
         if (!selectedTier) return res.status(409).json({ message: "This ticket type is not available for this event" });
-        const seatPattern = new RegExp(`^${seatPrefixes[ticketType]}-(\\d{6})$`);
-        if (seats.some((seat) => typeof seat !== "string" || !seatPattern.test(seat) || Number(seat.slice(-6)) > selectedTier.capacity)) {
-            return res.status(400).json({ message: "Choose seats from the selected ticket section" });
+        if (needsSeats) {
+            const seatPattern = new RegExp(`^${seatPrefixes[ticketType]}-(\\d{6})$`);
+            if (seats.some((seat) => typeof seat !== "string" || !seatPattern.test(seat) || Number(seat.slice(-6)) > selectedTier.capacity)) {
+                return res.status(400).json({ message: "Choose seats from the selected ticket section" });
+            }
         }
-        const alreadyOccupied = await Booking.findOne({ event: event._id, status: "confirmed", seats: { $in: seats } }).select("seats").lean();
+        const alreadyOccupied = seats.length ? await Booking.findOne({ event: event._id, status: "confirmed", seats: { $in: seats } }).select("seats").lean() : null;
         if (alreadyOccupied) return res.status(409).json({ message: "One of those seats was just booked. Choose available seats and try again." });
         const enoughInventory = {
             $let: {
@@ -105,6 +110,7 @@ router.post("/", async (req, res) => {
                 quantity,
                 ticketType,
                 seats,
+                passes: Array.from({ length: quantity }, (_, index) => ({ ticketCode: crypto.randomBytes(24).toString("hex"), seat: seats[index] || "", usedAt: null })),
                 unitPrice: reservedTier.price,
                 idempotencyKey
             });
@@ -149,6 +155,7 @@ router.delete("/:bookingId", async (req, res) => {
         if (!booking) return res.status(404).json({ message: "Booking not found" });
         if (String(booking.user) !== String(req.user._id) && req.user.role !== "admin") return res.status(403).json({ message: "You can only cancel your own bookings" });
         if (booking.status === "cancelled") return res.status(400).json({ message: "Booking is already cancelled" });
+        if (booking.passes?.some((pass) => pass.usedAt)) return res.status(409).json({ message: "A checked-in ticket cannot be cancelled" });
         const event = await Event.findById(booking.event);
         if (event && new Date(event.date) <= new Date()) return res.status(400).json({ message: "Past event bookings cannot be cancelled" });
         const cancelled = await Booking.findOneAndUpdate(
@@ -162,6 +169,35 @@ router.delete("/:bookingId", async (req, res) => {
     } catch (error) {
         console.error("Failed to cancel booking", error);
         res.status(500).json({ message: "Failed to cancel booking" });
+    }
+});
+
+router.post("/check-in", async (req, res) => {
+    try {
+        const { eventId, ticketCode } = req.body || {};
+        if (!mongoose.Types.ObjectId.isValid(eventId) || typeof ticketCode !== "string" || !/^[a-f0-9]{48}$/i.test(ticketCode)) {
+            return res.status(400).json({ message: "Scan a valid EventHub ticket QR code" });
+        }
+        const event = await Event.findById(eventId).select("title date organizer");
+        if (!event) return res.status(404).json({ message: "Event not found" });
+        if (req.user.role !== "admin" && String(event.organizer) !== String(req.user._id)) {
+            return res.status(403).json({ message: "You can only check in tickets for your own events" });
+        }
+        const booking = await Booking.findOneAndUpdate(
+            { event: event._id, status: "confirmed", passes: { $elemMatch: { ticketCode, usedAt: null } } },
+            { $set: { "passes.$.usedAt": new Date() } },
+            { new: true }
+        ).populate("user", "name email");
+        if (booking) {
+            const pass = booking.passes.find((entry) => entry.ticketCode === ticketCode);
+            return res.json({ valid: true, message: "Ticket accepted. Check-in complete.", ticket: { event: event.title, attendee: booking.user?.name || booking.user?.email || "Attendee", type: booking.ticketType, seat: pass?.seat || "Unassigned", usedAt: pass?.usedAt } });
+        }
+        const previous = await Booking.findOne({ event: event._id, "passes.ticketCode": ticketCode }).select("status ticketType user passes").populate("user", "name email");
+        if (previous?.status === "confirmed") return res.status(409).json({ valid: false, message: "This ticket has already been used", ticket: { event: event.title, attendee: previous.user?.name || previous.user?.email || "Attendee", type: previous.ticketType, seat: previous.passes.find((entry) => entry.ticketCode === ticketCode)?.seat || "Unassigned" } });
+        return res.status(404).json({ valid: false, message: "This ticket is invalid or has been cancelled" });
+    } catch (error) {
+        console.error("Failed to validate ticket", error);
+        return res.status(500).json({ message: "Unable to validate this ticket" });
     }
 });
 

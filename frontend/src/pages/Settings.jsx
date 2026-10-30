@@ -28,6 +28,7 @@ const notificationOptions = [
 function Settings({ user = {}, onNavigate = () => {}, onLogout = () => {} }) {
     const [activeSection, setActiveSection] = useState("account");
     const [profile, setProfile] = useState({ name: user.name || "", email: user.email || "", phone: user.phone || "", avatar: user.avatar || "" });
+    const [avatarFailed, setAvatarFailed] = useState(false);
     const [notifications, setNotifications] = useState({ bookingConfirmation: true, cancellationUpdates: true, eventReminders: true, announcements: false, ...(user.notifications || {}) });
     const [preferences, setPreferences] = useState({ categories: [], types: [], location: "", ...(user.eventPreferences || {}) });
     const [theme, setTheme] = useState(() => localStorage.getItem("theme") || "light");
@@ -97,7 +98,7 @@ function Settings({ user = {}, onNavigate = () => {}, onLogout = () => {} }) {
         if (!file.type.startsWith("image/")) return showNotice("Choose an image file.", true);
         if (file.size > 1_500_000) return showNotice("Choose an image smaller than 1.5 MB.", true);
         const reader = new FileReader();
-        reader.onload = () => setProfile((current) => ({ ...current, avatar: String(reader.result || "") }));
+        reader.onload = () => { setAvatarFailed(false); setProfile((current) => ({ ...current, avatar: String(reader.result || "") })); };
         reader.onerror = () => showNotice("The selected image could not be opened.", true);
         reader.readAsDataURL(file);
     };
@@ -166,7 +167,7 @@ function Settings({ user = {}, onNavigate = () => {}, onLogout = () => {} }) {
                 <input id="settings-avatar-file" type="file" accept="image/*" onChange={handleAvatar} />
             </div>
             <div className="settings-profile-heading">
-                <div className="settings-avatar">{profile.avatar ? <img src={profile.avatar} alt="Profile" /> : initials || <UserRound size={26} />}</div>
+                <div className="settings-avatar">{profile.avatar && !avatarFailed ? <img src={profile.avatar} alt="Profile" onError={() => setAvatarFailed(true)} /> : initials || <UserRound size={26} />}</div>
                 <div><span className="settings-section-kicker">YOUR ACCOUNT</span><h2>Profile</h2><p>Update your photo and personal details.</p></div>
                 <span className="settings-role-pill">{isOrganizer ? "Organizer" : "Member"}</span>
             </div>

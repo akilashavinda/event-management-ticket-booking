@@ -2,6 +2,7 @@ import { apiFetch } from "../api";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, CalendarDays, MapPin, Sparkles } from "lucide-react";
 import { categories } from "./Categories";
+import EventImage from "../components/EventImage";
 import "../App.css";
 
 function CategoryDetail({ categoryName, onBack, onViewEvent }) {
@@ -46,8 +47,8 @@ function CategoryDetail({ categoryName, onBack, onViewEvent }) {
     return (
         <main className="category-detail-page">
             <button className="category-back-button" onClick={onBack}><ArrowLeft size={16} /> All categories</button>
-            <section className="category-detail-hero" style={{ "--category-image": `url("${category.image}")` }}>
-                <span className="category-detail-image" />
+            <section className="category-detail-hero">
+                <EventImage src={category.image} alt={`${category.name} events`} category={category.name} className="category-detail-image" />
                 <span className="category-detail-shade" />
                 <div className="category-detail-content">
                     <span className="category-detail-icon"><Icon size={20} /></span>
@@ -79,7 +80,7 @@ function CategoryDetail({ categoryName, onBack, onViewEvent }) {
                     <div className="category-detail-event-grid">
                         {categoryEvents.map((event) => (
                             <article className="category-detail-event" key={event._id}>
-                                {event.image ? <img src={event.image} alt={event.title} /> : <div className="category-detail-event-placeholder"><Icon size={25} /></div>}
+                                <EventImage src={event.image} alt={event.title} category={event.category} />
                                 <div className="category-detail-event-copy">
                                     <span>{event.category}</span>
                                     <h3>{event.title}</h3>

@@ -23,6 +23,7 @@ export default function Profile({
   onNavigate = () => {},
 }) {
   const [copied, setCopied] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const [activity, setActivity] = useState({ bookings: 0, tickets: 0, eventsCreated: 0, eventsSaved: 0 });
 
   const name = user.name || user.username || "Guest";
@@ -138,7 +139,7 @@ export default function Profile({
             </div>
 
             <div className="pf-pass-body">
-              <div className="pf-avatar" aria-hidden="true">{user.avatar ? <img src={user.avatar} alt="" /> : initials}</div>
+              <div className="pf-avatar" aria-hidden="true">{user.avatar && !avatarFailed ? <img src={user.avatar} alt="" onError={() => setAvatarFailed(true)} /> : initials}</div>
               <h2>{name}</h2>
               <p>{user.email}</p>
             </div>

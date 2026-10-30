@@ -90,7 +90,7 @@ export function ForgotPassword({ onBack }) {
                         <span>{notice}</span>
                     </div>}
                     {resetUrl && <a className="recovery-reset-link" href={resetUrl}>Continue to reset password <ArrowRight size={16} /></a>}
-                    {resetUrl && <p className="recovery-demo-note">Local demo link: configure SMTP in <code>backend/.env</code> to send reset links by email.</p>}
+                    {resetUrl && <p className="recovery-development-note">Development reset link: configure SMTP in <code>backend/.env</code> to send reset links by email.</p>}
                 </>
             )}
         />

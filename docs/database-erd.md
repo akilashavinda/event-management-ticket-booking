@@ -5,6 +5,10 @@ erDiagram
     USER ||--o{ EVENT : organizes
     USER ||--o{ BOOKING : places
     EVENT ||--o{ BOOKING : receives
+    EVENT ||--o{ ONLINE_ATTENDANCE : tracks
+    USER ||--o{ ONLINE_ATTENDANCE : attends
+    EVENT ||--o{ ONLINE_MESSAGE : hosts
+    USER ||--o{ ONLINE_MESSAGE : writes
 
     USER {
         ObjectId _id PK
@@ -42,12 +46,31 @@ erDiagram
         ObjectId event FK
         number quantity
         string ticketType "Standard | VIP | Early Bird"
+        array passes "unique ticketCode, seat, usedAt per ticket"
         number unitPrice "price captured at booking time"
         string idempotencyKey UK "safe request retries"
         date bookingDate
         string status "confirmed | cancelled"
         date createdAt
         date updatedAt
+    }
+    ONLINE_ATTENDANCE {
+        ObjectId event FK
+        ObjectId user FK
+        ObjectId booking FK
+        date firstJoinedAt
+        date lastHeartbeatAt
+        number totalSeconds
+        string certificateCode UK
+        date certificateIssuedAt
+    }
+    ONLINE_MESSAGE {
+        ObjectId event FK
+        ObjectId user FK
+        string kind "chat | question"
+        string text
+        string answer
+        date createdAt
     }
 ```
 
@@ -58,4 +81,5 @@ erDiagram
 - Event capacity is bounded and ticket inventory is updated with bookings. A capacity edit cannot reduce capacity below tickets already sold.
 - Event deletion is refused if any booking history exists, preserving the relationship and audit history. Booking cancellation changes status and restores ticket inventory rather than deleting the record.
 - Unique email and query indexes are declared in the Mongoose models. Mongoose timestamps track record creation and updates.
+- Each ticket pass has a unique random QR credential. Organizers can validate and atomically mark a pass as used; only an event's organizer (or an admin) can perform check-in.
 - Passwords are stored as bcrypt hashes; password fields are excluded from normal query results.

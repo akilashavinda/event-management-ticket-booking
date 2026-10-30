@@ -1,4 +1,5 @@
 import { apiFetch } from "../api";
+import EventImage from "../components/EventImage";
 import { useState } from "react";
 import "../App.css";
 
@@ -46,6 +47,7 @@ function CreateEvent() {
     const [location, setLocation] = useState("");
     const [category, setCategory] = useState("");
     const [eventType, setEventType] = useState("In person");
+    const [onlineDetails, setOnlineDetails] = useState({ joinUrl: "", streamUrl: "", recordingUrl: "", recordingAccess: "ticket", minimumAttendanceMinutes: "5" });
     const [image, setImage] = useState("");
     const [ticketTypes, setTicketTypes] = useState(initialTicketTypes);
     const [message, setMessage] = useState("");
@@ -82,6 +84,7 @@ function CreateEvent() {
                         location,
                         category,
                         eventType,
+                        onlineDetails: { ...onlineDetails, minimumAttendanceMinutes: Number(onlineDetails.minimumAttendanceMinutes) || 5 },
                         ticketTypes: ticketTypes.map((ticket) => ({ ...ticket, price: Number(ticket.price), capacity: Number(ticket.capacity) })),
                         image,
                         capacity,
@@ -101,6 +104,7 @@ function CreateEvent() {
                 setLocation("");
                 setCategory("");
                 setEventType("In person");
+                setOnlineDetails({ joinUrl: "", streamUrl: "", recordingUrl: "", recordingAccess: "ticket", minimumAttendanceMinutes: "5" });
                 setImage("");
                 setTicketTypes(initialTicketTypes());
             } else {
@@ -135,12 +139,7 @@ function CreateEvent() {
 
                         <div className="event-image-preview">
 
-                            {image ? (
-                                <img
-                                    src={image}
-                                    alt="Event preview"
-                                />
-                            ) : (
+                            {image ? <EventImage src={image} alt="Event preview" category={category} /> : (
                                 <div className="image-placeholder">
                                     <div className="image-icon">✦</div>
 
@@ -283,6 +282,15 @@ function CreateEvent() {
                                             </select>
                                         </div>
 
+                                        {["Online", "Hybrid"].includes(eventType) && <section className="online-event-setup">
+                                            <div className="online-event-setup-heading"><span>VIRTUAL EXPERIENCE</span><h3>Set up online access</h3><p>Tickets protect the EventHub room. Add your video or meeting links for booked guests.</p></div>
+                                            <label>Meeting room link<input type="url" value={onlineDetails.joinUrl} onChange={(event) => setOnlineDetails((current) => ({ ...current, joinUrl: event.target.value }))} placeholder="https://meet.example.com/your-room" /></label>
+                                            <label>Live stream embed URL <small>Optional · e.g. a YouTube Live embed link</small><input type="url" value={onlineDetails.streamUrl} onChange={(event) => setOnlineDetails((current) => ({ ...current, streamUrl: event.target.value }))} placeholder="https://www.youtube.com/embed/..." /></label>
+                                            <label>Recording URL <small>Optional · add after the event for replay</small><input type="url" value={onlineDetails.recordingUrl} onChange={(event) => setOnlineDetails((current) => ({ ...current, recordingUrl: event.target.value }))} placeholder="https://..." /></label>
+                                            <label>Recording access<select value={onlineDetails.recordingAccess} onChange={(event) => setOnlineDetails((current) => ({ ...current, recordingAccess: event.target.value }))}><option value="ticket">Confirmed ticket required</option><option value="public">Free · no booking required</option></select></label>
+                                            <label>Minutes to qualify for certificate<input type="number" min="1" max="360" value={onlineDetails.minimumAttendanceMinutes} onChange={(event) => setOnlineDetails((current) => ({ ...current, minimumAttendanceMinutes: event.target.value }))} required /></label>
+                                        </section>}
+
                                         <div className="input-group-modern">
                                             <label>Image URL</label>
 
@@ -324,7 +332,7 @@ function CreateEvent() {
                                                         onClick={() => setImage(suggestion)}
                                                         aria-label={`Use ${category} image suggestion ${index + 1}`}
                                                     >
-                                                        <img src={suggestion} alt={`${category} event image idea ${index + 1}`} loading="lazy" />
+                                                        <EventImage src={suggestion} alt={`${category} event image idea ${index + 1}`} category={category} />
                                                         <span>{image === suggestion ? "Selected" : `Idea ${index + 1}`}</span>
                                                     </button>
                                                 ))}

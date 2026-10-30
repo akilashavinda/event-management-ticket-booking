@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CalendarPlus, ChevronDown, Compass, Shapes, Home, LogIn, LogOut, Menu, MessageCircle, Settings, TicketCheck, UserRound, X } from "lucide-react";
+import { CalendarPlus, ChevronDown, Compass, Shapes, Home, LogIn, LogOut, Menu, MessageCircle, Settings, TicketCheck, UserRound, X, ScanLine } from "lucide-react";
 import "../App.css";
 
 function AppNavbar({ page, isAuthenticated, isOrganizer, onNavigate, onLogout }) {
@@ -36,7 +36,7 @@ function AppNavbar({ page, isAuthenticated, isOrganizer, onNavigate, onLogout })
         ];
 
     const activePage = page === "category-detail" ? "categories" : page === "event-details" ? "events" : page;
-    const morePageIsActive = ["organizer-dashboard", "create-event", "my-bookings"].includes(page);
+    const morePageIsActive = ["organizer-dashboard", "organizer-check-in", "create-event", "my-bookings"].includes(page);
     const showLogout = isAuthenticated && page !== "landing";
     const goTo = (nextPage) => {
         setMenuOpen(false);
@@ -87,6 +87,12 @@ function AppNavbar({ page, isAuthenticated, isOrganizer, onNavigate, onLogout })
                                     <button type="button" onClick={() => goTo("create-event")}>
                                         <span className="site-more-option-icon"><CalendarPlus size={16} /></span>
                                         <span>Create event<small>Host your own experience</small></span>
+                                    </button>
+                                )}
+                                {isAuthenticated && isOrganizer && (
+                                    <button type="button" onClick={() => goTo("organizer-check-in")}>
+                                        <span className="site-more-option-icon"><ScanLine size={16} /></span>
+                                        <span>Ticket check-in<small>Scan and validate guest tickets</small></span>
                                     </button>
                                 )}
                                 <button type="button" onClick={() => goTo(isAuthenticated ? "my-bookings" : "login")}>

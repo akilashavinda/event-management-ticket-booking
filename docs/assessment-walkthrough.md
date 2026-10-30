@@ -1,13 +1,13 @@
-# Assessment demo checklist
+# Assessment walkthrough
 
 ## Prepare
 
 1. Start Docker Desktop and run `docker compose up --build` from the repository root.
 2. Open `http://localhost:5173` and verify the API is reachable at `http://localhost:5000`.
-3. Register an organizer account and a separate attendee account. Use accounts created for the demonstration only.
+3. Register an organizer account and a separate attendee account for the presentation.
 4. Keep the terminal visible so you can show the backend and database startup if asked.
 
-## Demonstrate the Event CRUD flow
+## Event CRUD walkthrough
 
 1. **Create:** sign in as the organizer, create an event in a future date, and show the success state.
 2. **Read:** locate the event in Explore Events, open its details, and show it under the organizer dashboard. Demonstrate category browsing and search/filter controls.
@@ -16,6 +16,7 @@
 5. **Validation and authorization:** try an invalid event date or missing required field; explain that browser validation improves feedback while the API independently validates and enforces owner permissions.
 6. **Bookings:** sign in as the attendee, book tickets, show them in My Bookings, then cancel and show the updated status/inventory.
 7. **Ticket and seat availability:** open an event and choose seats; show available, selected, and occupied seats across Standard, VIP, and Early Bird sections. Confirm a booking and show those seats become occupied, then explain the database constraint that prevents duplicate seat bookings.
+8. **QR ticket and check-in:** open My Bookings and display one QR per ticket; as the organizer use More → Ticket check-in, scan a code, then scan it again to show that a used ticket is rejected.
 
 ## Explain the design
 

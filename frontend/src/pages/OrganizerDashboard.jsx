@@ -1,4 +1,5 @@
 import { apiFetch } from "../api";
+import EventImage from "../components/EventImage";
 import { useEffect, useMemo, useState } from "react";
 import {
     ArrowRight,
@@ -8,6 +9,7 @@ import {
     MapPin,
     TicketCheck,
     UsersRound,
+    Video,
 } from "lucide-react";
 import "../App.css";
 
@@ -19,7 +21,7 @@ function readUser() {
     }
 }
 
-function OrganizerDashboard({ onCreateEvent, onViewEvent }) {
+function OrganizerDashboard({ onCreateEvent, onViewEvent, onOpenOnline }) {
     const user = useMemo(readUser, []);
     const userId = user?.id || user?._id;
     const [events, setEvents] = useState([]);
@@ -110,7 +112,7 @@ function OrganizerDashboard({ onCreateEvent, onViewEvent }) {
                             const isUpcoming = new Date(event.date) >= new Date(new Date().setHours(0, 0, 0, 0));
                             return (
                                 <article className="organizer-event-row" key={event._id}>
-                                    {event.image ? <img src={event.image} alt="" /> : <span className="organizer-event-placeholder"><CalendarDays size={20} /></span>}
+                                    <EventImage src={event.image} alt={`${event.title} event`} category={event.category} className="organizer-event-image" />
                                     <div className="organizer-event-main">
                                         <div className="organizer-event-title-line"><span className="organizer-event-category">{event.category}</span><span className={`organizer-event-status ${isUpcoming ? "upcoming" : "past"}`}>{isUpcoming ? "Upcoming" : "Completed"}</span></div>
                                         <h3>{event.title}</h3>
@@ -120,6 +122,7 @@ function OrganizerDashboard({ onCreateEvent, onViewEvent }) {
                                         <span><strong>{(event.ticketCount || 0).toLocaleString()}</strong><small>tickets</small></span>
                                         <span><strong>{(event.bookingCount || 0).toLocaleString()}</strong><small>bookings</small></span>
                                     </div>
+                                    {["Online", "Hybrid"].includes(event.eventType) && <button className="organizer-open-room" type="button" onClick={() => onOpenOnline?.(event._id)}><Video size={14} /> Virtual room</button>}
                                     <button className="organizer-event-open" onClick={() => onViewEvent(event._id)} aria-label={`View ${event.title}`}><ArrowRight size={17} /></button>
                                 </article>
                             );

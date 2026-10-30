@@ -82,7 +82,6 @@ router.post("/forgot-password", rateLimit({ max: 5 }), async (req, res) => {
                 }
             } else {
                 response.resetUrl = resetUrl.toString();
-                response.localDemo = true;
             }
         }
 

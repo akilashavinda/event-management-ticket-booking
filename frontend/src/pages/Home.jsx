@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import "../App.css";
 import HomeHero from "../components/HomeHero";
 import HomeFooter from "../components/HomeFooter";
+import EventImage from "../components/EventImage";
 function Home({
     onViewEvents,
     onViewBookings,
@@ -436,20 +437,7 @@ function Home({
 
                                     <div className="premium-event-image">
 
-                                        {event.image ? (
-
-                                            <img
-                                                src={event.image}
-                                                alt={event.title}
-                                            />
-
-                                        ) : (
-
-                                            <div className="premium-event-placeholder">
-                                                <span>✦</span>
-                                            </div>
-
-                                        )}
+                                        <EventImage src={event.image} alt={event.title} category={event.category} />
 
 
                                         <div className="event-image-shade"></div>

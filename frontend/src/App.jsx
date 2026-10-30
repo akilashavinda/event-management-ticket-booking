@@ -9,6 +9,8 @@ import Events from "./pages/Events";
 import Categories from "./pages/Categories";
 import CategoryDetail from "./pages/CategoryDetail";
 import OrganizerDashboard from "./pages/OrganizerDashboard";
+import OrganizerCheckIn from "./pages/OrganizerCheckIn";
+import OnlineEventRoom from "./pages/OnlineEventRoom";
 import Settings from "./pages/Settings";
 import EventDetails from "./pages/EventDetails";
 import MyBookings from "./pages/MyBookings";
@@ -29,14 +31,14 @@ function getStoredUser() {
 
 function getInitialPage() {
     const query = new URLSearchParams(window.location.search);
-    return query.get("page") === "reset-password" && query.get("token")
-        ? "reset-password"
-        : "landing";
+    if (query.get("page") === "reset-password" && query.get("token")) return "reset-password";
+    if (query.get("page") === "online-room" && query.get("eventId")) return "online-room";
+    return "landing";
 }
 
 function App() {
     const [page, setPage] = useState(getInitialPage);
-    const [selectedEventId, setSelectedEventId] = useState(null);
+    const [selectedEventId, setSelectedEventId] = useState(() => new URLSearchParams(window.location.search).get("eventId"));
     const [selectedCategoryName, setSelectedCategoryName] = useState(null);
     const currentUser = getStoredUser();
     const isAuthenticated = Boolean(currentUser);
@@ -47,6 +49,13 @@ function App() {
         if (nextUrl.searchParams.get("page") === "reset-password" && nextPage !== "reset-password") {
             nextUrl.searchParams.delete("page");
             nextUrl.searchParams.delete("token");
+        }
+        if (nextPage === "online-room" && eventId) {
+            nextUrl.searchParams.set("page", "online-room");
+            nextUrl.searchParams.set("eventId", eventId);
+        } else if (nextPage !== "online-room" && nextUrl.searchParams.get("page") === "online-room") {
+            nextUrl.searchParams.delete("page");
+            nextUrl.searchParams.delete("eventId");
         }
         const url = `${nextUrl.pathname}${nextUrl.search}`;
 
@@ -64,7 +73,7 @@ function App() {
     useEffect(() => {
         if (!window.history.state?.eventhubPage) {
             window.history.replaceState(
-                { eventhubPage: page, eventId: null, categoryName: null },
+                { eventhubPage: page, eventId: new URLSearchParams(window.location.search).get("eventId"), categoryName: null },
                 "",
                 `${window.location.pathname}${window.location.search}`
             );
@@ -118,7 +127,7 @@ function App() {
                 <Login
                     onRegister={() => navigate("register")}
                     onForgotPassword={() => navigate("forgot-password")}
-                    onLoginSuccess={(destination = "home") => navigate(destination, { replace: true })}
+                    onLoginSuccess={(destination = "home") => navigate(page === "online-room" ? "online-room" : destination, { eventId: page === "online-room" ? selectedEventId : null, replace: true })}
                 />
             )}
 
@@ -178,8 +187,12 @@ function App() {
                 <OrganizerDashboard
                     onCreateEvent={() => navigate("create-event")}
                     onViewEvent={(eventId) => navigate("event-details", { eventId })}
+                    onOpenOnline={(eventId) => navigate("online-room", { eventId })}
                 />
             )}
+
+            {page === "organizer-check-in" && <OrganizerCheckIn />}
+            {page === "online-room" && <OnlineEventRoom eventId={selectedEventId} onReplaySelect={(eventId) => navigate("online-room", { eventId })} />}
 
             {page === "settings" && (
                 <Settings
@@ -195,6 +208,7 @@ function App() {
                     onViewEvent={(eventId) => {
                         navigate("event-details", { eventId });
                     }}
+                    onWatchRecording={(eventId) => navigate("online-room", { eventId })}
                 />
             )}
 
@@ -226,6 +240,7 @@ function App() {
                     onViewEvent={(eventId) => {
                         navigate("event-details", { eventId });
                     }}
+                    onJoinOnline={(eventId) => navigate("online-room", { eventId })}
                 />
             )}
         </>

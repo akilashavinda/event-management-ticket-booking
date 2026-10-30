@@ -12,19 +12,41 @@ const defaultTicketTypes = (capacity, price) => [
     { name: "VIP", price: (Number(price) || 0) * 2, capacity: 0, sold: 0 },
     { name: "Early Bird", price: (Number(price) || 0) * 0.8, capacity: 0, sold: 0 }
 ];
-const validateEvent = (values, { partial = false } = {}) => {
+function toPublicEvent(event) {
+    const data = event.toObject();
+    const replayAt = new Date(data.date).getTime() + 12 * 60 * 60 * 1000;
+    const hasPublicReplay = Boolean(data.onlineDetails?.recordingAccess === "public" && ["Online", "Hybrid"].includes(data.eventType) && data.onlineDetails?.recordingUrl && Date.now() > replayAt);
+    const recordingSource = hasPublicReplay ? data.onlineDetails?.recordingSource || "" : "";
+    delete data.onlineDetails;
+    return { ...data, hasPublicReplay, recordingSource };
+}
+const validateEvent = (values, { partial = false, allowPastDate = false } = {}) => {
     const errors = [];
     for (const field of ["title", "description", "date", "location", "category"]) {
         if (partial && values[field] === undefined) continue;
         const value = values[field];
         if (field === "date") {
             if (!value || Number.isNaN(new Date(value).getTime())) errors.push("Enter a valid event date");
-            else if (new Date(value) <= new Date()) errors.push("Event date must be in the future");
+            else if (!allowPastDate && new Date(value) <= new Date()) errors.push("Event date must be in the future");
         } else if (typeof value !== "string" || !value.trim()) errors.push(`${field[0].toUpperCase()}${field.slice(1)} is required`);
         else if (value.length > (field === "description" ? 5000 : field === "title" ? 120 : 200)) errors.push(`${field[0].toUpperCase()}${field.slice(1)} is too long`);
     }
     if (values.category !== undefined && !categories.includes(String(values.category))) errors.push("Choose a valid event category");
     if (values.eventType !== undefined && !["In person", "Online", "Hybrid"].includes(String(values.eventType))) errors.push("Choose a valid event type");
+    if (values.onlineDetails !== undefined) {
+        const details = values.onlineDetails || {};
+        if (details.recordingAccess !== undefined && !["public", "ticket"].includes(String(details.recordingAccess))) errors.push("Choose public access or confirmed-ticket access for the recording");
+        for (const key of ["joinUrl", "streamUrl", "recordingUrl"]) {
+            const value = String(details[key] || "").trim();
+            if (value) {
+                try {
+                    const url = new URL(value);
+                    if (!["https:", "http:"].includes(url.protocol) || !url.hostname || url.username || url.password) errors.push(`Enter a valid ${key === "joinUrl" ? "meeting" : key === "streamUrl" ? "stream" : "recording"} URL`);
+                } catch { errors.push(`Enter a valid ${key === "joinUrl" ? "meeting" : key === "streamUrl" ? "stream" : "recording"} URL`); }
+            }
+        }
+        if (details.minimumAttendanceMinutes !== undefined && (!Number.isInteger(Number(details.minimumAttendanceMinutes)) || Number(details.minimumAttendanceMinutes) < 1 || Number(details.minimumAttendanceMinutes) > 360)) errors.push("Certificate attendance must be between 1 and 360 minutes");
+    }
     if (values.price !== undefined && (!Number.isFinite(Number(values.price)) || Number(values.price) < 0 || Number(values.price) > 10000000)) errors.push("Ticket price must be between 0 and 10,000,000");
     if (values.image !== undefined && (typeof values.image !== "string" || values.image.length > 2_700_000)) errors.push("Event image must be smaller than 2 MB");
     if (values.capacity !== undefined && (!Number.isInteger(Number(values.capacity)) || Number(values.capacity) < 1 || Number(values.capacity) > 100000)) errors.push("Ticket capacity must be between 1 and 100,000");
@@ -74,6 +96,16 @@ router.get("/organizer/:organizerId", authenticate, requireRole("organizer", "ad
     } catch (error) { errorResponse(res, error, "Failed to load organizer dashboard"); }
 });
 
+router.get("/:id/manage", authenticate, requireRole("organizer", "admin"), async (req, res) => {
+    try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(400).json({ message: "Invalid event ID" });
+        const event = await Event.findById(req.params.id).populate("organizer", "name email");
+        if (!event) return res.status(404).json({ message: "Event not found" });
+        if (req.user.role !== "admin" && String(event.organizer?._id || event.organizer) !== String(req.user._id)) return res.status(403).json({ message: "You can only manage your own events" });
+        res.json({ event });
+    } catch (error) { errorResponse(res, error, "Failed to load event management details"); }
+});
+
 router.get("/:id/availability", async (req, res) => {
     try {
         if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(400).json({ message: "Invalid event ID" });
@@ -91,6 +123,11 @@ router.get("/", async (req, res) => {
     try {
         const { category, location, search, eventType, dateFrom, dateTo, minPrice, maxPrice, sort } = req.query;
         const query = {};
+        if (String(req.query.featuredRecordings || "").toLowerCase() === "true") {
+            query["onlineDetails.recordingUrl"] = { $ne: "" };
+            query["onlineDetails.recordingAccess"] = "public";
+            query.eventType = { $in: ["Online", "Hybrid"] };
+        }
         if (category) query.category = new RegExp(`^${String(category).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
         if (location) query.location = new RegExp(String(location).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
         if (search) {
@@ -128,10 +165,10 @@ router.get("/", async (req, res) => {
         if (Number.isInteger(page) && page > 0) {
             const total = await Event.countDocuments(query);
             const events = await Event.find(query).populate("organizer", "name email").sort(order).skip((page - 1) * pageSize).limit(pageSize);
-            return res.json({ events, page, pageSize, total, totalPages: Math.max(1, Math.ceil(total / pageSize)) });
+            return res.json({ events: events.map(toPublicEvent), page, pageSize, total, totalPages: Math.max(1, Math.ceil(total / pageSize)) });
         }
         const events = await Event.find(query).populate("organizer", "name email").sort(order).limit(200);
-        res.json(events);
+        res.json(events.map(toPublicEvent));
     } catch (error) { errorResponse(res, error, "Failed to load events"); }
 });
 
@@ -140,7 +177,7 @@ router.get("/:id", async (req, res) => {
         if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(400).json({ message: "Invalid event ID" });
         const event = await Event.findById(req.params.id).populate("organizer", "name email");
         if (!event) return res.status(404).json({ message: "Event not found" });
-        res.json(event);
+        res.json(toPublicEvent(event));
     } catch (error) { errorResponse(res, error, "Failed to load event"); }
 });
 
@@ -160,6 +197,7 @@ router.post("/", authenticate, requireRole("organizer", "admin"), async (req, re
             location: req.body.location.trim(),
             category: req.body.category,
             eventType: req.body.eventType || "In person",
+            onlineDetails: req.body.onlineDetails || {},
             price,
             ticketTypes: ticketTypes.map(({ name, price: tierPrice, capacity: tierCapacity }) => ({ name, price: Number(tierPrice), capacity: Number(tierCapacity), sold: 0 })),
             image: req.body.image || "",
@@ -178,7 +216,7 @@ router.put("/:id", authenticate, requireRole("organizer", "admin"), async (req, 
         const event = await Event.findById(req.params.id);
         if (!event) return res.status(404).json({ message: "Event not found" });
         if (req.user.role !== "admin" && String(event.organizer) !== String(req.user._id)) return res.status(403).json({ message: "You can only update your own events" });
-        const allowed = ["title", "description", "date", "location", "category", "eventType", "image"];
+        const allowed = ["title", "description", "date", "location", "category", "eventType", "image", "onlineDetails"];
         const updates = Object.fromEntries(allowed.filter((key) => req.body?.[key] !== undefined).map((key) => [key, req.body[key]]));
         let ticketTypes;
         if (req.body?.ticketTypes !== undefined) {
@@ -196,7 +234,9 @@ router.put("/:id", authenticate, requireRole("organizer", "admin"), async (req, 
             updates.capacity = ticketTypes.reduce((sum, ticket) => sum + ticket.capacity, 0);
             updates.price = Math.min(...ticketTypes.filter((ticket) => ticket.capacity > 0).map((ticket) => ticket.price));
         }
-        const errors = validateEvent({ ...event.toObject(), ...updates }, { partial: true });
+        // Let organizers update replays and other details for completed events;
+        // event creation still requires a future date.
+        const errors = validateEvent({ ...event.toObject(), ...updates }, { partial: true, allowPastDate: new Date(event.date) <= new Date() });
         if (errors.length) return res.status(400).json({ message: errors[0], errors });
         const set = { ...updates };
         const options = { new: true, runValidators: true };

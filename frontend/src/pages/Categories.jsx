@@ -12,6 +12,7 @@ import {
     TicketCheck,
     Cpu,
 } from "lucide-react";
+import EventImage from "../components/EventImage";
 import "../App.css";
 
 export const categories = [
@@ -70,11 +71,10 @@ function Categories({ onSelectCategory }) {
                             <button
                                 className="category-page-card"
                                 key={name}
-                                style={{ "--category-image": `url("${image}")` }}
                                 onClick={() => onSelectCategory(name)}
                                 aria-label={`Explore ${name} events`}
                             >
-                                <span className="category-page-image" />
+                                <EventImage src={image} alt={`${name} event category`} category={name} className="category-page-image" />
                                 <span className="category-page-shade" />
                                 <span className="category-page-card-top"><span className="category-page-icon"><Icon size={19} /></span><span className="category-page-count">{count} {count === 1 ? "event" : "events"}</span></span>
                                 <span className="category-page-copy"><strong>{name}</strong><small>{description}</small></span>

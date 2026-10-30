@@ -29,7 +29,7 @@ Paste the result as `JWT_SECRET`. Never commit `.env` or publish database creden
 
 New events default to 100 tickets unless a capacity is entered. Confirmed bookings reserve inventory; cancellations release it. Existing event inventory is initialized from current confirmed bookings at backend startup.
 
-The Docker demo sets `SEED_DEMO_EVENTS=true`, which adds labeled sample events for each category when missing. Set it to `false` to disable this local demo data.
+Docker Compose sets `SEED_FEATURED_EVENTS=true` to add editable starter listings for local browsing. Three public videos from freeCodeCamp, Stanford Online, and NPR Music appear as featured learning content and are attributed to their publishers; they are not EventHub-hosted event recordings. Event rooms and organizer recordings require a confirmed ticket. Set the variable to `false` to disable starter listings.
 
 Protected requests use `Authorization: Bearer <token>`. Set `VITE_API_URL` in the frontend environment only when the API is not at `http://localhost:5000`.
 

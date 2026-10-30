@@ -44,6 +44,17 @@ const eventSchema = new mongoose.Schema(
             default: "In person"
         },
 
+        onlineDetails: {
+            joinUrl: { type: String, trim: true, maxlength: 1000, default: "" },
+            streamUrl: { type: String, trim: true, maxlength: 1000, default: "" },
+            recordingUrl: { type: String, trim: true, maxlength: 1000, default: "" },
+            recordingSource: { type: String, trim: true, maxlength: 160, default: "" },
+            recordingAccess: { type: String, enum: ["public", "ticket"], default: "ticket" },
+            minimumAttendanceMinutes: { type: Number, min: 1, max: 360, default: 5 },
+            reminder24hSent: { type: Boolean, default: false },
+            reminder1hSent: { type: Boolean, default: false }
+        },
+
         price: {
             type: Number,
             min: 0,
@@ -56,7 +67,7 @@ const eventSchema = new mongoose.Schema(
             default: []
         },
 
-        isDemo: {
+        isFeatured: {
             type: Boolean,
             default: false
         },

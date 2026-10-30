@@ -1,5 +1,6 @@
 require("dotenv").config({ path: require("path").join(__dirname, ".env") });
 const dns = require("dns");
+const crypto = require("crypto");
 const dnsServers = String(process.env.MONGO_DNS_SERVERS || "1.1.1.1").split(",").map((server) => server.trim()).filter(Boolean);
 if (dnsServers.length) dns.setServers(dnsServers);
 const express = require("express");
@@ -8,9 +9,11 @@ const cors = require("cors");
 const userRoutes = require("./routes/userRoutes");
 const eventRoutes = require("./routes/eventRoutes");
 const bookingRoutes = require("./routes/bookingRoutes");
+const onlineRoutes = require("./routes/onlineRoutes");
 const Event = require("./models/Event");
 const Booking = require("./models/Booking");
-const { seedDemoEvents } = require("./services/demoEvents");
+const { seedFeaturedEvents } = require("./services/featuredEvents");
+const { sendUpcomingOnlineReminders } = require("./services/eventReminders");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
@@ -36,6 +39,7 @@ app.get("/api/health", (_req, res) => res.status(mongoose.connection.readyState 
 app.use("/api/users", userRoutes);
 app.use("/api/events", eventRoutes);
 app.use("/api/bookings", bookingRoutes);
+app.use("/api/online", onlineRoutes);
 app.use((_req, res) => res.status(404).json({ message: "API route not found" }));
 app.use((error, _req, res, _next) => {
     if (error.type === "entity.too.large") return res.status(413).json({ message: "Request body is too large" });
@@ -49,10 +53,16 @@ async function start() {
     if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) throw new Error("JWT_SECRET must be at least 32 characters. Add a private random secret to backend/.env.");
     await mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 10000 });
     await normalizeExistingEvents();
-    if (process.env.SEED_DEMO_EVENTS === "true") await seedDemoEvents();
+    await seedFeaturedEvents({ insertMissing: process.env.SEED_FEATURED_EVENTS === "true" });
+    // Reminder delivery is optional; it activates when SMTP is configured.
+    const reminderTimer = setInterval(() => {
+        sendUpcomingOnlineReminders().catch((error) => console.error("Online reminder scheduler failed", error));
+    }, 5 * 60 * 1000);
+    sendUpcomingOnlineReminders().catch((error) => console.error("Online reminder scheduler failed", error));
     const server = app.listen(PORT, () => console.log(`EventHub API listening on http://localhost:${PORT}`));
     const shutdown = async (signal) => {
         console.log(`${signal} received; closing the API`);
+        clearInterval(reminderTimer);
         server.close(async () => {
             await mongoose.disconnect();
             process.exit(0);
@@ -148,6 +158,16 @@ async function normalizeExistingEvents() {
         if (booking.unitPrice === undefined || booking.unitPrice === null) {
             booking.unitPrice = Number(event?.ticketTypes?.find((ticket) => ticket.name === booking.ticketType)?.price ?? event?.price ?? 0);
         }
+        await booking.save();
+    }
+
+    const bookingsWithoutPasses = await Booking.find({ $or: [{ passes: { $exists: false } }, { passes: { $size: 0 } }] });
+    for (const booking of bookingsWithoutPasses) {
+        booking.passes = Array.from({ length: booking.quantity }, (_, index) => ({
+            ticketCode: crypto.randomBytes(24).toString("hex"),
+            seat: booking.seats?.[index] || "",
+            usedAt: null
+        }));
         await booking.save();
     }
 }

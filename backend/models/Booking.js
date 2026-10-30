@@ -32,6 +32,15 @@ const bookingSchema = new mongoose.Schema(
             default: []
         },
 
+        passes: {
+            type: [{
+                ticketCode: { type: String, required: true, trim: true },
+                seat: { type: String, trim: true, default: "" },
+                usedAt: { type: Date, default: null }
+            }],
+            default: []
+        },
+
         unitPrice: {
             type: Number,
             min: 0,
@@ -52,6 +61,11 @@ const bookingSchema = new mongoose.Schema(
             type: String,
             enum: ["confirmed", "cancelled"],
             default: "confirmed"
+        },
+
+        onlineReminders: {
+            dayBeforeSent: { type: Boolean, default: false },
+            hourBeforeSent: { type: Boolean, default: false }
         }
     },
     {
@@ -63,5 +77,6 @@ bookingSchema.index({ user: 1, bookingDate: -1 });
 bookingSchema.index({ event: 1, status: 1 });
 bookingSchema.index({ idempotencyKey: 1 }, { unique: true, sparse: true });
 bookingSchema.index({ event: 1, seats: 1 }, { unique: true, partialFilterExpression: { status: "confirmed", "seats.0": { $exists: true } } });
+bookingSchema.index({ "passes.ticketCode": 1 }, { unique: true, sparse: true });
 
 module.exports = mongoose.model("Booking", bookingSchema);
