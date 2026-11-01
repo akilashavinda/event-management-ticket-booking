@@ -1,4 +1,3 @@
-import { apiFetch } from "../api";
 import { useState } from "react";
 import "../App.css";
 
@@ -6,15 +5,14 @@ function Register({ onLogin }) {
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
-    const [role, setRole] = useState("customer");
     const [message, setMessage] = useState("");
 
     const handleRegister = async (e) => {
         e.preventDefault();
 
         try {
-            const response = await apiFetch(
-                "/api/users/register",
+            const response = await fetch(
+                "http://localhost:5000/api/users/register",
                 {
                     method: "POST",
                     headers: {
@@ -24,7 +22,7 @@ function Register({ onLogin }) {
                         name,
                         email,
                         password,
-                        role
+                        role: "customer"
                     })
                 }
             );
@@ -112,18 +110,8 @@ function Register({ onLogin }) {
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     placeholder="Create a password"
-                                    minLength="8"
-                                    maxLength="72"
                                     required
                                 />
-                            </div>
-
-                            <div className="input-group">
-                                <label>Account type</label>
-                                <select value={role} onChange={(event) => setRole(event.target.value)}>
-                                    <option value="customer">Attendee</option>
-                                    <option value="organizer">Event organizer</option>
-                                </select>
                             </div>
 
                             <button type="submit" className="login-button">
