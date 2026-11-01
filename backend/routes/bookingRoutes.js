@@ -112,6 +112,8 @@ router.post("/", async (req, res) => {
                 seats,
                 passes: Array.from({ length: quantity }, (_, index) => ({ ticketCode: crypto.randomBytes(24).toString("hex"), seat: seats[index] || "", usedAt: null })),
                 unitPrice: reservedTier.price,
+                paymentMethod: "free",
+                paymentStatus: "not_required",
                 idempotencyKey
             });
         } catch (error) {
@@ -155,6 +157,7 @@ router.delete("/:bookingId", async (req, res) => {
         if (!booking) return res.status(404).json({ message: "Booking not found" });
         if (String(booking.user) !== String(req.user._id) && req.user.role !== "admin") return res.status(403).json({ message: "You can only cancel your own bookings" });
         if (booking.status === "cancelled") return res.status(400).json({ message: "Booking is already cancelled" });
+        if (booking.paymentStatus === "paid") return res.status(409).json({ message: "Online refunds are not automated yet. Contact the event organizer before cancelling this paid ticket." });
         if (booking.passes?.some((pass) => pass.usedAt)) return res.status(409).json({ message: "A checked-in ticket cannot be cancelled" });
         const event = await Event.findById(booking.event);
         if (event && new Date(event.date) <= new Date()) return res.status(400).json({ message: "Past event bookings cannot be cancelled" });

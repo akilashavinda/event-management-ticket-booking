@@ -14,6 +14,7 @@ import OnlineEventRoom from "./pages/OnlineEventRoom";
 import Settings from "./pages/Settings";
 import EventDetails from "./pages/EventDetails";
 import MyBookings from "./pages/MyBookings";
+import PaymentResult from "./pages/PaymentResult";
 import Profile from "./pages/Profile";
 import Contact from "./pages/Contact";
 import { ForgotPassword, ResetPassword } from "./pages/PasswordRecovery";
@@ -33,6 +34,7 @@ function getInitialPage() {
     const query = new URLSearchParams(window.location.search);
     if (query.get("page") === "reset-password" && query.get("token")) return "reset-password";
     if (query.get("page") === "online-room" && query.get("eventId")) return "online-room";
+    if (query.get("page") === "payment-result" && query.get("orderId")) return "payment-result";
     return "landing";
 }
 
@@ -56,6 +58,11 @@ function App() {
         } else if (nextPage !== "online-room" && nextUrl.searchParams.get("page") === "online-room") {
             nextUrl.searchParams.delete("page");
             nextUrl.searchParams.delete("eventId");
+        }
+        if (nextUrl.searchParams.get("page") === "payment-result" && nextPage !== "payment-result") {
+            nextUrl.searchParams.delete("page");
+            nextUrl.searchParams.delete("orderId");
+            nextUrl.searchParams.delete("outcome");
         }
         const url = `${nextUrl.pathname}${nextUrl.search}`;
 
@@ -231,6 +238,14 @@ function App() {
             {page === "event-details" && (
                 <EventDetails
                     eventId={selectedEventId}
+                />
+            )}
+
+            {page === "payment-result" && (
+                <PaymentResult
+                    orderId={new URLSearchParams(window.location.search).get("orderId")}
+                    onViewBookings={() => navigate("my-bookings")}
+                    onExploreEvents={() => navigate("events")}
                 />
             )}
 

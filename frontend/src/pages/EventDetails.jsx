@@ -1,6 +1,7 @@
 import { apiFetch } from "../api";
 import EventImage from "../components/EventImage";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Armchair, Check, RefreshCw, X } from "lucide-react";
 import "../App.css";
 
@@ -543,7 +544,8 @@ function EventDetails({ eventId }) {
 
             </main>
 
-            {seatPickerOpen && <div className="seat-picker-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !bookingInProgress) setSeatPickerOpen(false); }}>
+            {seatPickerOpen && createPortal(
+                <div className="seat-picker-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !bookingInProgress) setSeatPickerOpen(false); }}>
                 <section className="seat-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="seat-picker-title">
                     <header className="seat-picker-header">
                         <div><span className="seat-picker-kicker">YOUR NIGHT, YOUR VIEW</span><h2 id="seat-picker-title">Choose your seats</h2><p>{event.title} <span>·</span> {quantity} ticket{quantity === 1 ? "" : "s"}</p></div>
@@ -594,7 +596,9 @@ function EventDetails({ eventId }) {
                         <button type="button" className="seat-confirm-button" disabled={bookingInProgress || selectedSeats.length !== quantity} onClick={handleBookTickets}>{bookingInProgress ? "Securing seats…" : `Confirm ${selectedSeats.length || quantity} seat${(selectedSeats.length || quantity) === 1 ? "" : "s"}`}<span>→</span></button>
                     </footer>
                 </section>
-            </div>}
+                </div>,
+                document.body
+            )}
 
         </div>
     );

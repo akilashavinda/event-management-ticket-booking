@@ -2,7 +2,8 @@ import { apiFetch } from "../api";
 import { useEffect, useMemo, useState } from "react";
 import {
   Mail, ShieldCheck, Fingerprint, CalendarDays, Copy, Check,
-  Ticket, PlusCircle, LayoutDashboard, ChevronRight, Sparkles,
+  Ticket, PlusCircle, LayoutDashboard, ChevronRight, Sparkles, MapPin,
+  Phone, Heart, Save, UserRound,
 } from "lucide-react";
 import "./Profile.css";
 
@@ -24,6 +25,13 @@ export default function Profile({
 }) {
   const [copied, setCopied] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState({ text: "", error: false });
+  const [form, setForm] = useState(() => ({
+    name: user.name || "", email: user.email || "", phone: user.phone || "",
+    avatar: user.avatar || "", location: user.eventPreferences?.location || "",
+    categories: user.eventPreferences?.categories || [],
+  }));
   const [activity, setActivity] = useState({ bookings: 0, tickets: 0, eventsCreated: 0, eventsSaved: 0 });
 
   const name = user.name || user.username || "Guest";
@@ -96,6 +104,37 @@ export default function Profile({
     } catch { /* clipboard unavailable */ }
   };
 
+  const avatarFaces = ["👩🏻", "👨🏽", "🧑🏼‍🎤", "👩🏾‍🎨", "👨🏻‍🚀", "👩🏼‍💻", "🧑🏿‍🎓", "👨🏼‍🎤"];
+  const interestCategories = ["Music", "Technology", "Sports", "Business", "Education", "Entertainment", "Other"];
+  const saveProfile = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    setNotice({ text: "", error: false });
+    try {
+      const response = await apiFetch("/api/users/me/settings", {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: form.name, email: form.email, phone: form.phone, avatar: form.avatar,
+          eventPreferences: { ...(user.eventPreferences || {}), location: form.location, categories: form.categories },
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Could not save profile details");
+      const updated = { ...user, ...data.user };
+      localStorage.setItem("user", JSON.stringify(updated));
+      setNotice({ text: "Your profile has been updated.", error: false });
+    } catch (error) {
+      setNotice({ text: error.message || "Unable to connect to the server.", error: true });
+    } finally { setSaving(false); }
+  };
+
+  const toggleCategory = (category) => setForm((current) => ({
+    ...current,
+    categories: current.categories.includes(category)
+      ? current.categories.filter((item) => item !== category)
+      : [...current.categories, category],
+  }));
+
   const shortcuts = [
     { icon: Ticket, title: "My bookings", text: "Tickets and upcoming events", to: "my-bookings" },
     isOrganizer
@@ -139,7 +178,7 @@ export default function Profile({
             </div>
 
             <div className="pf-pass-body">
-              <div className="pf-avatar" aria-hidden="true">{user.avatar && !avatarFailed ? <img src={user.avatar} alt="" onError={() => setAvatarFailed(true)} /> : initials}</div>
+              <div className="pf-avatar" aria-hidden="true">{form.avatar && !avatarFailed && (form.avatar.startsWith("data:image") || form.avatar.startsWith("http")) ? <img src={form.avatar} alt="" onError={() => setAvatarFailed(true)} /> : avatarFaces.includes(form.avatar) ? <span>{form.avatar}</span> : initials}</div>
               <h2>{name}</h2>
               <p>{user.email}</p>
             </div>
@@ -160,6 +199,23 @@ export default function Profile({
 
           {/* ---------- Right column ---------- */}
           <section className="pf-side">
+            <div className="pf-card pf-edit-card">
+              <div className="pf-card-heading"><div><span className="pf-section-kicker">MAKE IT YOURS</span><h2>Personal profile</h2></div><UserRound size={19} /></div>
+              <form className="pf-edit-form" onSubmit={saveProfile}>
+                <div className="pf-avatar-picker"><div><strong>Choose your avatar</strong><small>Pick a face that feels like you.</small></div><div className="pf-avatar-options" role="group" aria-label="Choose an avatar face">
+                  {avatarFaces.map((face, index) => <button key={face} type="button" aria-label={`Choose avatar ${index + 1}`} aria-pressed={form.avatar === face} className={form.avatar === face ? "selected" : ""} onClick={() => { setAvatarFailed(false); setForm((current) => ({ ...current, avatar: face })); }}>{face}</button>)}
+                </div></div>
+                <div className="pf-form-grid">
+                  <label>Full name<input required maxLength="100" value={form.name} onChange={(e) => setForm((current) => ({ ...current, name: e.target.value }))} /></label>
+                  <label>Email address<input required type="email" maxLength="254" value={form.email} onChange={(e) => setForm((current) => ({ ...current, email: e.target.value }))} /></label>
+                  <label><span><Phone size={14} /> Phone number</span><input type="tel" maxLength="40" value={form.phone} onChange={(e) => setForm((current) => ({ ...current, phone: e.target.value }))} placeholder="Add your phone number" /></label>
+                  <label><span><MapPin size={14} /> Preferred city or area</span><input maxLength="100" value={form.location} onChange={(e) => setForm((current) => ({ ...current, location: e.target.value }))} placeholder="Where do you like to attend events?" /></label>
+                </div>
+                <div className="pf-interests"><div><Heart size={15} /><strong>Event interests</strong><small>Choose the kinds of events you want to discover.</small></div><div className="pf-interest-chips">{interestCategories.map((category) => <button type="button" key={category} className={form.categories.includes(category) ? "selected" : ""} aria-pressed={form.categories.includes(category)} onClick={() => toggleCategory(category)}>{category}</button>)}</div></div>
+                {notice.text && <p className={`pf-notice ${notice.error ? "error" : ""}`} role="status">{notice.text}</p>}
+                <div className="pf-form-footer"><small>Your details are private to your account.</small><button type="submit" disabled={saving}><Save size={15} />{saving ? "Saving…" : "Save profile"}</button></div>
+              </form>
+            </div>
             <div className="pf-card">
               <h2>Account details</h2>
               <ul className="pf-list">

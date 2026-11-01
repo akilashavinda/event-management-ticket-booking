@@ -1,20 +1,28 @@
 # EventHub database ERD
 
+This ERD reflects the current Mongoose models in `backend/models/`. MongoDB stores five collections: `users`, `events`, `bookings`, `onlineattendances`, and `onlinemessages`.
+
+![EventHub entity relationship diagram](database-erd.svg)
+
 ```mermaid
 erDiagram
-    USER ||--o{ EVENT : organizes
     USER ||--o{ BOOKING : places
     EVENT ||--o{ BOOKING : receives
-    EVENT ||--o{ ONLINE_ATTENDANCE : tracks
+    USER o|--o{ EVENT : organizes
+    EVENT ||--o{ ONLINE_ATTENDANCE : records
     USER ||--o{ ONLINE_ATTENDANCE : attends
-    EVENT ||--o{ ONLINE_MESSAGE : hosts
+    BOOKING ||--o{ ONLINE_ATTENDANCE : authorizes
+    EVENT ||--o{ ONLINE_MESSAGE : contains
     USER ||--o{ ONLINE_MESSAGE : writes
 
     USER {
         ObjectId _id PK
         string name
         string email UK
-        string password "select:false; bcrypt hash"
+        string password "bcrypt hash; excluded by default"
+        number sessionVersion "excluded by default"
+        string passwordResetTokenHash "excluded by default"
+        date passwordResetExpiresAt "excluded by default"
         string role "customer | organizer | admin"
         string phone
         string avatar
@@ -31,12 +39,14 @@ erDiagram
         string location
         string category
         string eventType "In person | Online | Hybrid"
-        number price "LKR; 0 means free"
-        array ticketTypes "tier name, price, capacity, sold"
+        object onlineDetails
+        number price "LKR; zero is free"
+        array ticketTypes "name, price, capacity, sold"
+        boolean isFeatured
         string image
         number capacity
         number ticketsSold
-        ObjectId organizer FK
+        ObjectId organizer FK "optional reference to User"
         date createdAt
         date updatedAt
     }
@@ -44,42 +54,57 @@ erDiagram
         ObjectId _id PK
         ObjectId user FK
         ObjectId event FK
-        number quantity
+        number quantity "1 to 10"
         string ticketType "Standard | VIP | Early Bird"
-        array passes "unique ticketCode, seat, usedAt per ticket"
-        number unitPrice "price captured at booking time"
-        string idempotencyKey UK "safe request retries"
+        array seats
+        array passes "ticketCode, seat, usedAt"
+        number unitPrice
+        string idempotencyKey UK "unique when supplied"
         date bookingDate
-        string status "confirmed | cancelled"
+        string status "pending | confirmed | cancelled"
+        string paymentMethod "free | payhere"
+        string paymentGatewayMethod
+        string paymentStatus "not_required | pending | paid | failed | expired"
+        string paymentOrderId "excluded by default"
+        string paymentId
+        date paymentExpiresAt
+        object onlineReminders
         date createdAt
         date updatedAt
     }
     ONLINE_ATTENDANCE {
+        ObjectId _id PK
         ObjectId event FK
         ObjectId user FK
         ObjectId booking FK
         date firstJoinedAt
         date lastHeartbeatAt
         number totalSeconds
-        string certificateCode UK
+        string certificateCode UK "optional; unique when supplied"
         date certificateIssuedAt
+        date createdAt
+        date updatedAt
     }
     ONLINE_MESSAGE {
+        ObjectId _id PK
         ObjectId event FK
         ObjectId user FK
         string kind "chat | question"
         string text
         string answer
+        date answeredAt
         date createdAt
+        date updatedAt
     }
 ```
 
 ## Relationship and integrity notes
 
-- One organizer can create many events. The `organizer` field references `User`; public registration cannot assign the admin role.
-- One user can create multiple bookings, and each booking references one event. This keeps customer and event ownership available for authorization checks.
-- Event capacity is bounded and ticket inventory is updated with bookings. A capacity edit cannot reduce capacity below tickets already sold.
-- Event deletion is refused if any booking history exists, preserving the relationship and audit history. Booking cancellation changes status and restores ticket inventory rather than deleting the record.
-- Unique email and query indexes are declared in the Mongoose models. Mongoose timestamps track record creation and updates.
-- Each ticket pass has a unique random QR credential. Organizers can validate and atomically mark a pass as used; only an event's organizer (or an admin) can perform check-in.
-- Passwords are stored as bcrypt hashes; password fields are excluded from normal query results.
+- A user may organize many events. The event's `organizer` reference is optional for imported or legacy events; when present, it points to one user.
+- A user may place many bookings, and each booking belongs to one user and one event. Bookings preserve the ticket type, quantity, seats, price at booking time, payment state, and per-ticket QR pass records.
+- A booking can have an online attendance record. Each attendance record references its event, user, and booking. A unique index on `(event, user)` allows one attendance record per participant per event.
+- Online messages belong to one event and one user. A message is either a `chat` message or a `question`; organizer answers are stored in `answer` and `answeredAt`.
+- Event capacity and each ticket tier's capacity and sold count are bounded. Inventory is reserved atomically. Unique indexes protect supplied idempotency keys, QR ticket codes, and active seat reservations.
+- Free bookings are confirmed without payment. Paid bookings begin as pending and become confirmed only after the PayHere server notification is verified. Pending, failed, and expired payment states are stored on the booking.
+- Eligible unpaid bookings can be cancelled and release their inventory. Paid-ticket refunds are not automated; paid bookings are not cancelled through the current API.
+- User email is unique. Passwords are stored as bcrypt hashes and excluded from normal query results. Mongoose timestamps add `createdAt` and `updatedAt` to all five models.

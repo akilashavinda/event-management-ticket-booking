@@ -9,6 +9,7 @@ const cors = require("cors");
 const userRoutes = require("./routes/userRoutes");
 const eventRoutes = require("./routes/eventRoutes");
 const bookingRoutes = require("./routes/bookingRoutes");
+const paymentRoutes = require("./routes/paymentRoutes");
 const onlineRoutes = require("./routes/onlineRoutes");
 const Event = require("./models/Event");
 const Booking = require("./models/Booking");
@@ -30,6 +31,7 @@ app.use(cors({
     allowedHeaders: ["Content-Type", "Authorization"]
 }));
 app.use(express.json({ limit: "3mb" }));
+app.use(express.urlencoded({ extended: false }));
 
 app.get("/", (_req, res) => res.json({ name: "EventHub API", status: "running" }));
 app.get("/api/health", (_req, res) => res.status(mongoose.connection.readyState === 1 ? 200 : 503).json({
@@ -39,6 +41,7 @@ app.get("/api/health", (_req, res) => res.status(mongoose.connection.readyState 
 app.use("/api/users", userRoutes);
 app.use("/api/events", eventRoutes);
 app.use("/api/bookings", bookingRoutes);
+app.use("/api/payments", paymentRoutes);
 app.use("/api/online", onlineRoutes);
 app.use((_req, res) => res.status(404).json({ message: "API route not found" }));
 app.use((error, _req, res, _next) => {
@@ -59,10 +62,15 @@ async function start() {
         sendUpcomingOnlineReminders().catch((error) => console.error("Online reminder scheduler failed", error));
     }, 5 * 60 * 1000);
     sendUpcomingOnlineReminders().catch((error) => console.error("Online reminder scheduler failed", error));
+    const paymentExpiryTimer = setInterval(() => {
+        paymentRoutes.expirePendingPayments().catch((error) => console.error("Payment expiry scheduler failed", error));
+    }, 60 * 1000);
+    paymentRoutes.expirePendingPayments().catch((error) => console.error("Payment expiry scheduler failed", error));
     const server = app.listen(PORT, () => console.log(`EventHub API listening on http://localhost:${PORT}`));
     const shutdown = async (signal) => {
         console.log(`${signal} received; closing the API`);
         clearInterval(reminderTimer);
+        clearInterval(paymentExpiryTimer);
         server.close(async () => {
             await mongoose.disconnect();
             process.exit(0);

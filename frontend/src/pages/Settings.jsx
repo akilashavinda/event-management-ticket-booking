@@ -18,6 +18,7 @@ const sections = [
 
 const categories = ["Music", "Technology", "Sports", "Business", "Education", "Entertainment", "Other"];
 const eventTypes = ["In person", "Online", "Hybrid"];
+const avatarFaces = ["👩🏻", "👨🏽", "🧑🏼‍🎤", "👩🏾‍🎨", "👨🏻‍🚀", "👩🏼‍💻", "🧑🏿‍🎓", "👨🏼‍🎤"];
 const notificationOptions = [
     { id: "bookingConfirmation", title: "Booking confirmations", description: "A receipt and ticket details when your booking is confirmed.", icon: Check },
     { id: "cancellationUpdates", title: "Cancellation updates", description: "Important changes when a booking or event is cancelled.", icon: X },
@@ -167,15 +168,18 @@ function Settings({ user = {}, onNavigate = () => {}, onLogout = () => {} }) {
                 <input id="settings-avatar-file" type="file" accept="image/*" onChange={handleAvatar} />
             </div>
             <div className="settings-profile-heading">
-                <div className="settings-avatar">{profile.avatar && !avatarFailed ? <img src={profile.avatar} alt="Profile" onError={() => setAvatarFailed(true)} /> : initials || <UserRound size={26} />}</div>
+                <div className="settings-avatar">{profile.avatar && !avatarFailed && (profile.avatar.startsWith("data:image") || profile.avatar.startsWith("http")) ? <img src={profile.avatar} alt="Profile" onError={() => setAvatarFailed(true)} /> : ["👩🏻", "👨🏽", "🧑🏼‍🎤", "👩🏾‍🎨", "👨🏻‍🚀", "👩🏼‍💻", "🧑🏿‍🎓", "👨🏼‍🎤"].includes(profile.avatar) ? profile.avatar : initials || <UserRound size={26} />}</div>
                 <div><span className="settings-section-kicker">YOUR ACCOUNT</span><h2>Profile</h2><p>Update your photo and personal details.</p></div>
                 <span className="settings-role-pill">{isOrganizer ? "Organizer" : "Member"}</span>
             </div>
+            <div className="settings-face-picker"><div><strong>Choose an avatar</strong><small>Select a face to personalize your profile.</small></div><div role="group" aria-label="Choose an avatar face">{avatarFaces.map((face, index) => <button type="button" key={face} aria-label={`Choose avatar ${index + 1}`} aria-pressed={profile.avatar === face} className={profile.avatar === face ? "selected" : ""} onClick={() => { setAvatarFailed(false); setProfile((current) => ({ ...current, avatar: face })); }}>{face}</button>)}</div></div>
             {!isOrganizer && <button type="button" className="settings-primary-button settings-upgrade-button" onClick={becomeOrganizer} disabled={upgrading}>{upgrading ? "Setting up…" : "Become an organizer"}</button>}
-            <form className="settings-form" onSubmit={(event) => { event.preventDefault(); saveSettings({ ...profile }); }}>
+            <form className="settings-form" onSubmit={(event) => { event.preventDefault(); saveSettings({ ...profile, eventPreferences: { ...preferences, location: preferences.location } }); }}>
                 <label>Full name<input required maxLength="100" value={profile.name} onChange={(event) => setProfile({ ...profile, name: event.target.value })} placeholder="Your full name" /></label>
                 <label>Email address<input required type="email" value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} placeholder="you@example.com" /></label>
                 <label>Phone number<input type="tel" maxLength="40" value={profile.phone} onChange={(event) => setProfile({ ...profile, phone: event.target.value })} placeholder="Add your phone number" /></label>
+                <label>Preferred city or area<input maxLength="100" value={preferences.location} onChange={(event) => setPreferences({ ...preferences, location: event.target.value })} placeholder="Where you like to attend events" /></label>
+                <div className="settings-account-interests"><strong>Event interests</strong><small>Pick categories to personalize event suggestions.</small><div className="settings-chip-list">{categories.map((category) => <button type="button" key={category} aria-pressed={preferences.categories.includes(category)} className={preferences.categories.includes(category) ? "selected" : ""} onClick={() => togglePreference("categories", category)}>{category}</button>)}</div></div>
                 <div className="settings-form-footer"><span>Your account was created {user.createdAt ? new Date(user.createdAt).toLocaleDateString(undefined, { month: "long", year: "numeric" }) : "recently"}.</span><button className="settings-primary-button" disabled={saving}>{saving ? "Saving…" : "Save changes"}</button></div>
             </form>
         </>

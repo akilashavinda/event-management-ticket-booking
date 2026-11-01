@@ -54,6 +54,10 @@ Ticket and seat availability is polled from the API every five seconds on event 
 
 Each confirmed booking includes a separate random QR credential for every ticket. Attendees see their digital tickets in My Bookings; organizers can open **More → Ticket check-in** to scan them with a camera or validate a code manually. Check-in is organizer-authorized and single-use. Existing bookings receive credentials the next time the backend starts.
 
+### Paid ticket checkout
+
+Free tickets are confirmed directly. Paid tickets are held temporarily and sent through PayHere hosted checkout; the backend confirms the booking and issues QR tickets only after validating PayHere's signed server notification. Configure `PAYHERE_MERCHANT_ID`, `PAYHERE_MERCHANT_SECRET`, and `PAYHERE_NOTIFY_URL` in `backend/.env`. Start with a PayHere sandbox account and keep `PAYHERE_SANDBOX=true`; switch to `false` only for a configured live merchant. PayHere needs to reach the notification URL over the public internet, so local development requires a temporary HTTPS tunnel (for example, a tunnel to port 5000) and setting the full callback URL to `<public-url>/api/payments/payhere/notify`. Never commit merchant credentials. Without these settings, free tickets still work and paid checkout displays a configuration message.
+
 Frontend and backend source folders are mounted into the containers for live reload. Most code edits should appear automatically without rebuilding. If you change a `package.json`, lockfile, or Dockerfile, stop the stack and rebuild with `docker compose up --build --renew-anon-volumes` so the containers use the updated dependencies or image.
 
 ### Stop the project

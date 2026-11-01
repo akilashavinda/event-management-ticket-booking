@@ -113,7 +113,7 @@ router.get("/:id/availability", async (req, res) => {
         if (!event) return res.status(404).json({ message: "Event not found" });
         res.set("Cache-Control", "no-store");
         const ticketTypes = (event.ticketTypes || []).map((ticket) => ({ ...ticket, available: Math.max(0, ticket.capacity - ticket.sold) }));
-        const bookings = await Booking.find({ event: event._id, status: "confirmed" }).select("seats").lean();
+        const bookings = await Booking.find({ event: event._id, status: { $in: ["pending", "confirmed"] } }).select("seats").lean();
         const occupiedSeats = bookings.flatMap((booking) => booking.seats || []);
         res.json({ eventId: String(event._id), date: event.date, capacity: event.capacity, ticketsSold: event.ticketsSold, availableTickets: Math.max(0, event.capacity - event.ticketsSold), ticketTypes, occupiedSeats });
     } catch (error) { errorResponse(res, error, "Failed to load ticket availability"); }
