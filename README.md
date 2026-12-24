@@ -36,8 +36,14 @@ This setup starts the React frontend, Node.js API, and a local MongoDB database 
 
 ### Start the project
 
-1. Clone or download this repository.
-2. Open a terminal in the project root (the folder containing `docker-compose.yml`).
+1. Clone the submission branch and enter the project directory.
+
+   ```sh
+   git clone --branch feature/event-details --single-branch https://github.com/akilashavinda/event-management-ticket-booking.git
+   cd event-management-ticket-booking
+   ```
+
+2. Start Docker Desktop. The first build downloads base images from Docker Hub and packages from npm. The local Docker setup uses its own MongoDB and runs without a `backend/.env` file.
 3. Run:
 
    ```sh
