@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="1180" viewBox="0 0 1700 1180" role="img" aria-labelledby="title description">
+  <title id="title">EventHub database entity relationship diagram</title>
+  <desc id="description">Five MongoDB collections: users, events, bookings, online attendance, and online messages. Relationships show organizers, ticket bookings, attendance, and event chat.</desc>
+  <defs>
+    <linearGradient id="page" x2="0" y2="1"><stop stop-color="#f6f8fc"/><stop offset="1" stop-color="#eef2f8"/></linearGradient>
+    <linearGradient id="head" x2="1" y2="1"><stop stop-color="#182f55"/><stop offset="1" stop-color="#315985"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#203650" flood-opacity=".13"/></filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10 2.5 5Z" fill="#66809d"/></marker>
+    <style>
+      .title{font:700 30px Inter,Arial,sans-serif;fill:#203654}.subtitle{font:15px Inter,Arial,sans-serif;fill:#687992}
+      .entity{fill:#fff;stroke:#d3deea;stroke-width:1.5;filter:url(#shadow)}.entity-head{fill:url(#head)}
+      .entity-title{font:700 19px Inter,Arial,sans-serif;fill:#fff}.fields{font:14px Inter,Arial,sans-serif;fill:#28374c}.field-muted{font:12px Inter,Arial,sans-serif;fill:#697a90}
+      .connector{fill:none;stroke:#66809d;stroke-width:2.2;marker-end:url(#arrow)}.rel{font:12px Inter,Arial,sans-serif;fill:#415a77}
+      .note{fill:#eaf0f8;stroke:#d5e0ed;stroke-width:1}.note-text{font:13px Inter,Arial,sans-serif;fill:#42566f}
+    </style>
+  </defs>
+  <rect width="1700" height="1180" rx="24" fill="url(#page)"/>
+  <text x="54" y="62" class="title">EventHub database ERD</text>
+  <text x="54" y="91" class="subtitle">MongoDB collections and Mongoose references · five collections</text>
+
+  <!-- Relationship lines behind the entity cards -->
+  <path class="connector" d="M390 312 C465 312 450 268 510 268"/>
+  <text x="414" y="278" class="rel">organizes (optional)</text>
+  <path class="connector" d="M390 397 C520 42 870 35 1085 242"/>
+  <text x="688" y="126" class="rel">places (1:N)</text>
+  <path class="connector" d="M970 362 C1018 362 1026 362 1085 362"/>
+  <text x="990" y="348" class="rel">receives (1:N)</text>
+  <path class="connector" d="M970 515 C1020 515 1028 708 1085 708"/>
+  <text x="986" y="598" class="rel">records (1:N)</text>
+  <path class="connector" d="M390 476 C420 805 785 842 1085 733"/>
+  <text x="678" y="830" class="rel">attends (1:N)</text>
+  <path class="connector" d="M1410 475 C1410 540 1376 575 1376 615"/>
+  <text x="1423" y="553" class="rel">booking (1:N)</text>
+  <path class="connector" d="M970 558 C1025 558 1027 979 1085 979"/>
+  <text x="986" y="822" class="rel">contains (1:N)</text>
+  <path class="connector" d="M390 535 C410 1042 822 1073 1085 1004"/>
+  <text x="680" y="1051" class="rel">writes (1:N)</text>
+
+  <!-- User -->
+  <g transform="translate(50 190)">
+    <rect class="entity" width="340" height="470" rx="15"/>
+    <path class="entity-head" d="M15 0h310a15 15 0 0 1 15 15v44H0V15A15 15 0 0 1 15 0Z"/>
+    <text x="170" y="37" text-anchor="middle" class="entity-title">User</text>
+    <text x="24" y="88" class="fields">
+      <tspan x="24" dy="0">_id: ObjectId · PK</tspan>
+      <tspan x="24" dy="26">name: String</tspan>
+      <tspan x="24" dy="26">email: String · unique</tspan>
+      <tspan x="24" dy="26">password: String · bcrypt, hidden</tspan>
+      <tspan x="24" dy="26">role: customer | organizer | admin</tspan>
+      <tspan x="24" dy="26">phone: String</tspan>
+      <tspan x="24" dy="26">avatar: String</tspan>
+      <tspan x="24" dy="26">notifications: object</tspan>
+      <tspan x="24" dy="26">eventPreferences: object</tspan>
+      <tspan x="24" dy="26">session/reset fields: hidden</tspan>
+      <tspan x="24" dy="26">createdAt, updatedAt: Date</tspan>
+    </text>
+  </g>
+
+  <!-- Event -->
+  <g transform="translate(510 155)">
+    <rect class="entity" width="460" height="600" rx="15"/>
+    <path class="entity-head" d="M15 0h430a15 15 0 0 1 15 15v44H0V15A15 15 0 0 1 15 0Z"/>
+    <text x="230" y="37" text-anchor="middle" class="entity-title">Event</text>
+    <text x="25" y="88" class="fields">
+      <tspan x="25" dy="0">_id: ObjectId · PK</tspan>
+      <tspan x="25" dy="27">title, description: String</tspan>
+      <tspan x="25" dy="27">date: Date · location, category: String</tspan>
+      <tspan x="25" dy="27">eventType: In person | Online | Hybrid</tspan>
+      <tspan x="25" dy="27">price: Number · capacity, ticketsSold: Number</tspan>
+      <tspan x="25" dy="27">ticketTypes: name, price, capacity, sold</tspan>
+      <tspan x="25" dy="27">onlineDetails: join, stream, recording, reminders</tspan>
+      <tspan x="25" dy="27">isFeatured: Boolean · image: String</tspan>
+      <tspan x="25" dy="27">organizer: ObjectId · FK → User · optional</tspan>
+      <tspan x="25" dy="27">createdAt, updatedAt: Date</tspan>
+    </text>
+    <text x="25" y="404" class="field-muted">Tier names are Standard, VIP, and Early Bird.</text>
+    <text x="25" y="429" class="field-muted">Price and inventory limits are validated in the schema.</text>
+  </g>
+
+  <!-- Booking -->
+  <g transform="translate(1085 115)">
+    <rect class="entity" width="555" height="430" rx="15"/>
+    <path class="entity-head" d="M15 0h525a15 15 0 0 1 15 15v44H0V15A15 15 0 0 1 15 0Z"/>
+    <text x="277" y="37" text-anchor="middle" class="entity-title">Booking</text>
+    <text x="25" y="88" class="fields">
+      <tspan x="25" dy="0">_id: ObjectId · PK · user, event: ObjectId FKs</tspan>
+      <tspan x="25" dy="27">quantity: 1–10 · ticketType: Standard | VIP | Early Bird</tspan>
+      <tspan x="25" dy="27">seats[] · passes[]: ticketCode, seat, usedAt</tspan>
+      <tspan x="25" dy="27">unitPrice: Number · idempotencyKey: unique when set</tspan>
+      <tspan x="25" dy="27">status: pending | confirmed | cancelled</tspan>
+      <tspan x="25" dy="27">paymentMethod: free | payhere · paymentStatus</tspan>
+      <tspan x="25" dy="27">paymentOrderId, paymentId, paymentExpiresAt</tspan>
+      <tspan x="25" dy="27">onlineReminders · bookingDate · timestamps</tspan>
+    </text>
+    <text x="25" y="342" class="field-muted">Payment states: not_required, pending, paid, failed, expired.</text>
+  </g>
+
+  <!-- Online attendance -->
+  <g transform="translate(1085 615)">
+    <rect class="entity" width="555" height="235" rx="15"/>
+    <path class="entity-head" d="M15 0h525a15 15 0 0 1 15 15v44H0V15A15 15 0 0 1 15 0Z"/>
+    <text x="277" y="37" text-anchor="middle" class="entity-title">OnlineAttendance</text>
+    <text x="25" y="88" class="fields">
+      <tspan x="25" dy="0">_id · event, user, booking: ObjectId FKs</tspan>
+      <tspan x="25" dy="27">firstJoinedAt, lastHeartbeatAt: Date</tspan>
+      <tspan x="25" dy="27">totalSeconds: Number</tspan>
+      <tspan x="25" dy="27">certificateCode: optional, unique · certificateIssuedAt</tspan>
+    </text>
+  </g>
+
+  <!-- Online message -->
+  <g transform="translate(1085 900)">
+    <rect class="entity" width="555" height="205" rx="15"/>
+    <path class="entity-head" d="M15 0h525a15 15 0 0 1 15 15v44H0V15A15 15 0 0 1 15 0Z"/>
+    <text x="277" y="37" text-anchor="middle" class="entity-title">OnlineMessage</text>
+    <text x="25" y="88" class="fields">
+      <tspan x="25" dy="0">_id · event, user: ObjectId FKs</tspan>
+      <tspan x="25" dy="27">kind: chat | question · text: String</tspan>
+      <tspan x="25" dy="27">answer, answeredAt: String, Date</tspan>
+      <tspan x="25" dy="27">createdAt, updatedAt: Date</tspan>
+    </text>
+  </g>
+
+  <rect x="50" y="1080" width="920" height="55" rx="12" class="note"/>
+  <text x="72" y="1113" class="note-text">One attendance record is allowed per user per event; messages and bookings retain references to their owners.</text>
+</svg>
